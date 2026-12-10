@@ -4,7 +4,7 @@ A Cove extension (`community.clipper`) for cutting clips out of a video. Mark In
 
 ## Install
 
-1. Download `clipper-<version>.zip` from the Releases page of this repository, or build it yourself (see `BUILDING.md`).
+1. Download `community.clipper-<version>.zip` from the Releases page of this repository, or build it yourself (see `BUILDING.md`).
 2. In Cove: Settings -> Extensions -> Discover -> ⋯ -> **Install from ZIP**, pick `clipper.zip`. Reinstall the ZIP after every update.
 3. Check that ffmpeg is found: while logged in to Cove, open `/api/ext/community.clipper/capabilities`. It lists the codecs your ffmpeg supports. If ffmpeg is not found, set its full path under Settings -> Extensions -> Clipper (the file must be named `ffmpeg` or `ffmpeg.exe`).
 
