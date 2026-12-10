@@ -39,5 +39,5 @@ Success ends with `# fail 0`.
 
 Optional: with ffmpeg installed, `python3 tests/verify_vectors.py` runs the shared argument vectors through the real ffmpeg (CPU encoders only).
 
-After installing the ZIP, Clipper has its own page under Settings -> Extensions -> Clipper (saved defaults for output, folder, file names and preview). `GET /api/ext/community.clipper/capabilities` (while logged in to Cove) should list which codecs your ffmpeg supports.
+After installing the ZIP, Clipper has its own page under Settings -> Extensions -> Clipper (saved defaults for output, folder, file names and preview). `GET /api/ext/com.coveclipper.clipper/capabilities` (while logged in to Cove) should list which codecs your ffmpeg supports.
 

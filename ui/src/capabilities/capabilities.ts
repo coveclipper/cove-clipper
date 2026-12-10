@@ -1,5 +1,5 @@
 /**
- * What this machine's ffmpeg can encode (GET /api/ext/community.clipper/capabilities).
+ * What this machine's ffmpeg can encode (GET /api/ext/com.coveclipper.clipper/capabilities).
  * Pure types and helpers; the fetch lives in capabilitiesApi.ts.
  */
 

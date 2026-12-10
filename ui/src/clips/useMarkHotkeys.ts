@@ -9,7 +9,7 @@ import { getSnapshot } from "../player/playerBridge.ts";
  * and Cove namespaces every extension keyboard action id as `extension:<extension id>:<id>` (ExtensionManager.cs). The id passed to
  * `useKeySequence` must be that full id, otherwise Cove finds no definition for it and silently ignores the registration.
  */
-const EXTENSION_ID = "community.clipper";
+const EXTENSION_ID = "com.coveclipper.clipper";
 export const MARK_IN_ACTION = `extension:${EXTENSION_ID}:clipper.markIn`;
 export const MARK_OUT_ACTION = `extension:${EXTENSION_ID}:clipper.markOut`;
 

@@ -2,7 +2,7 @@ import { extensionFetch } from "@cove/runtime/api";
 import { parseJob, parseJobList, revealFailureMessage, submitFailureMessages, type SubmitOutcome, type SubmitRequest } from "./jobs.ts";
 import type { CancelResult, ClearResult } from "./jobsStore.ts";
 
-const API_BASE = "/api/ext/community.clipper";
+const API_BASE = "/api/ext/com.coveclipper.clipper";
 
 async function readJson(res: Response): Promise<unknown> {
   try {

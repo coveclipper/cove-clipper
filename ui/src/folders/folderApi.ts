@@ -2,7 +2,7 @@ import { extensionFetch } from "@cove/runtime/api";
 import type { FolderStatus } from "./folders.ts";
 import { parentFolder } from "./folderPath.ts";
 
-const API_BASE = "/api/ext/community.clipper";
+const API_BASE = "/api/ext/com.coveclipper.clipper";
 
 export type FolderApiErrorKind = "forbidden" | "notfound" | "other";
 

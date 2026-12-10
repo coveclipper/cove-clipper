@@ -585,7 +585,7 @@ function getSource(videoId) {
 }
 
 // src/clips/useMarkHotkeys.ts
-var EXTENSION_ID = "community.clipper";
+var EXTENSION_ID = "com.coveclipper.clipper";
 var MARK_IN_ACTION = `extension:${EXTENSION_ID}:clipper.markIn`;
 var MARK_OUT_ACTION = `extension:${EXTENSION_ID}:clipper.markOut`;
 var FEEDBACK_MS = 2500;
@@ -847,7 +847,7 @@ import { useEffect as useEffect3, useState as useState2, useSyncExternalStore as
 
 // src/capabilities/capabilitiesApi.ts
 import { extensionFetch } from "@cove/runtime/api";
-var API_BASE = "/api/ext/community.clipper";
+var API_BASE = "/api/ext/com.coveclipper.clipper";
 var cached = null;
 function loadCapabilities(refresh = false) {
   if (!cached || refresh) {
@@ -1671,7 +1671,7 @@ function buildSettingsBody(s) {
 }
 
 // src/settings/settingsApi.ts
-var API_BASE2 = "/api/ext/community.clipper";
+var API_BASE2 = "/api/ext/com.coveclipper.clipper";
 async function loadSettings() {
   const res = await extensionFetch2(`${API_BASE2}/settings`);
   if (!res.ok) {
@@ -1814,7 +1814,7 @@ function lastSegment(path) {
 }
 
 // src/folders/folderApi.ts
-var API_BASE3 = "/api/ext/community.clipper";
+var API_BASE3 = "/api/ext/com.coveclipper.clipper";
 var FolderApiError = class extends Error {
   kind;
   constructor(kind, message) {
@@ -2373,7 +2373,7 @@ import { useEffect as useEffect7, useState as useState7, useSyncExternalStore as
 
 // src/player/sourceApi.ts
 import { extensionFetch as extensionFetch4 } from "@cove/runtime/api";
-var API_BASE4 = "/api/ext/community.clipper";
+var API_BASE4 = "/api/ext/com.coveclipper.clipper";
 var inflight = /* @__PURE__ */ new Map();
 function loadSource(videoId) {
   let p = inflight.get(videoId);
@@ -2633,7 +2633,7 @@ function activeCount(jobs) {
 
 // src/jobs/jobsApi.ts
 import { extensionFetch as extensionFetch5 } from "@cove/runtime/api";
-var API_BASE5 = "/api/ext/community.clipper";
+var API_BASE5 = "/api/ext/com.coveclipper.clipper";
 async function readJson(res) {
   try {
     return await res.json();
