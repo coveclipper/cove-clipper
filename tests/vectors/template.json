@@ -1,0 +1,1485 @@
+{
+ "_comment": "Shared by ui/src/template/template.test.ts and tests/Clipper.Tests/TemplateTests.cs. Expected values are derived by hand from master plan section 3. 'context' overrides replace top-level fields of baseContext (date is replaced whole). Resolve cases treat 'existing' as the set of paths for which existsFn returns true.",
+ "baseContext": {
+  "source": "My Movie",
+  "sourceExt": "mkv",
+  "sourceFolder": "Films",
+  "title": "The Big Trip",
+  "nameBase": "source",
+  "clip": "",
+  "index": 2,
+  "total": 3,
+  "inSec": 65.5,
+  "outSec": 130.25,
+  "mode": "reencode",
+  "codec": "x264",
+  "resolution": "480p",
+  "ext": "mp4",
+  "preset": "Quick share",
+  "jobId": "ab12cd",
+  "date": {
+   "year": 2026,
+   "month": 12,
+   "day": 6,
+   "hour": 14,
+   "minute": 30,
+   "second": 5
+  }
+ },
+ "render": [
+  {
+   "name": "preset flat",
+   "template": "{{source}}_{{nn}}_{{in}}-{{out}}",
+   "relativePath": "My Movie_02_00h01m05s-00h02m10s.mp4",
+   "errors": []
+  },
+  {
+   "name": "preset by source",
+   "template": "{{source}}/{{source}}_{{nn}}_{{in}}-{{out}}",
+   "relativePath": "My Movie/My Movie_02_00h01m05s-00h02m10s.mp4",
+   "errors": []
+  },
+  {
+   "name": "preset by date",
+   "template": "{{y}}/{{y}}-{{MM}}-{{dd}}/{{source}}_{{nn}}",
+   "relativePath": "2026/2026-12-06/My Movie_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "preset by source and date, no clip",
+   "template": "{{source}}/{{date}}/{{#if clip}}{{clip}}{{else}}clip_{{nn}}{{/if}}",
+   "relativePath": "My Movie/2026-12-06/clip_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "preset by source and date, with clip",
+   "template": "{{source}}/{{date}}/{{#if clip}}{{clip}}{{else}}clip_{{nn}}{{/if}}",
+   "context": {
+    "clip": "Intro"
+   },
+   "relativePath": "My Movie/2026-12-06/Intro.mp4",
+   "errors": []
+  },
+  {
+   "name": "preset descriptive, no clip",
+   "template": "{{#if clip}}{{clip}}{{else}}{{source}}_{{nn}}{{/if}}_{{codec}}_{{res}}",
+   "relativePath": "My Movie_02_x264_480p.mp4",
+   "errors": []
+  },
+  {
+   "name": "preset descriptive, with clip",
+   "template": "{{#if clip}}{{clip}}{{else}}{{source}}_{{nn}}{{/if}}_{{codec}}_{{res}}",
+   "context": {
+    "clip": "Best part"
+   },
+   "relativePath": "Best part_x264_480p.mp4",
+   "errors": []
+  },
+  {
+   "name": "preset descriptive, lossless",
+   "template": "{{#if clip}}{{clip}}{{else}}{{source}}_{{nn}}{{/if}}_{{codec}}_{{res}}",
+   "context": {
+    "mode": "lossless",
+    "ext": "mkv",
+    "codec": "av1",
+    "resolution": "720p"
+   },
+   "relativePath": "My Movie_02_lossless_source.mkv",
+   "errors": []
+  },
+  {
+   "name": "variables: source, clip and times",
+   "template": "{{source}}-{{sourceExt}}-{{sourceFolder}}-{{n}}-{{nn}}-{{nnn}}-{{total}}-{{in}}-{{out}}-{{inSec}}-{{outSec}}-{{duration}}-{{mode}}-{{codec}}-{{res}}",
+   "relativePath": "My Movie-mkv-Films-2-02-002-3-00h01m05s-00h02m10s-65-130-1m04s-reencode-x264-480p.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: clip name",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "Chorus"
+   },
+   "relativePath": "Chorus.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: date and time",
+   "template": "{{y}}-{{yy}}-{{M}}-{{MM}}-{{MMM}}-{{MMMM}}-{{d}}-{{dd}}-{{H}}-{{HH}}-{{m}}-{{mm}}-{{s}}-{{ss}}-{{date}}-{{time}}",
+   "relativePath": "2026-26-12-12-Dec-December-6-06-14-14-30-30-5-05-2026-12-06-14-30-05.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: misc",
+   "template": "{{preset}}-{{jobId}}-{{ext}}",
+   "relativePath": "Quick share-ab12cd-mp4.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: single-digit date parts",
+   "template": "{{M}}/{{MM}}/{{MMM}}/{{d}}/{{dd}}/{{H}}/{{HH}}/{{m}}/{{s}}",
+   "context": {
+    "date": {
+     "year": 2026,
+     "month": 3,
+     "day": 4,
+     "hour": 9,
+     "minute": 5,
+     "second": 7
+    }
+   },
+   "relativePath": "3/03/Mar/4/04/9/09/5/7.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: two-digit year pads",
+   "template": "{{y}}-{{yy}}",
+   "context": {
+    "date": {
+     "year": 2005,
+     "month": 1,
+     "day": 1,
+     "hour": 0,
+     "minute": 0,
+     "second": 0
+    }
+   },
+   "relativePath": "2005-05.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: names are case-sensitive (MM month, mm minutes)",
+   "template": "{{MM}}-{{mm}}",
+   "relativePath": "12-30.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: hours in times",
+   "template": "{{in}}-{{out}}-{{duration}}-{{inSec}}-{{outSec}}",
+   "context": {
+    "inSec": 3725.5,
+    "outSec": 7384.2
+   },
+   "relativePath": "01h02m05s-02h03m04s-1h00m58s-3725-7384.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: duration seconds only",
+   "template": "{{duration}}",
+   "context": {
+    "inSec": 0,
+    "outSec": 5
+   },
+   "relativePath": "5s.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: duration exact minute",
+   "template": "{{duration}}",
+   "context": {
+    "inSec": 0,
+    "outSec": 60
+   },
+   "relativePath": "1m00s.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: duration under one second",
+   "template": "{{duration}}",
+   "context": {
+    "inSec": 1,
+    "outSec": 1.5
+   },
+   "relativePath": "0s.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: lossless reports lossless/source",
+   "template": "{{mode}}-{{codec}}-{{res}}",
+   "context": {
+    "mode": "lossless",
+    "ext": "mkv",
+    "codec": "x265",
+    "resolution": "1080p"
+   },
+   "relativePath": "lossless-lossless-source.mkv",
+   "errors": []
+  },
+  {
+   "name": "variables: codec and resolution when re-encoding",
+   "template": "{{mode}}-{{codec}}-{{res}}",
+   "context": {
+    "codec": "x265gpu",
+    "resolution": "source"
+   },
+   "relativePath": "reencode-x265gpu-source.mp4",
+   "errors": []
+  },
+  {
+   "name": "nested folders",
+   "template": "{{sourceFolder}}/{{y}}/{{source}}",
+   "relativePath": "Films/2026/My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "conditional: then branch with folder",
+   "template": "{{#if clip}}{{#if sourceFolder}}{{sourceFolder}}/{{/if}}{{clip}}{{else}}none{{/if}}",
+   "context": {
+    "clip": "C"
+   },
+   "relativePath": "Films/C.mp4",
+   "errors": []
+  },
+  {
+   "name": "conditional: nested inner empty",
+   "template": "{{#if clip}}{{#if sourceFolder}}{{sourceFolder}}/{{/if}}{{clip}}{{else}}none{{/if}}",
+   "context": {
+    "clip": "C",
+    "sourceFolder": ""
+   },
+   "relativePath": "C.mp4",
+   "errors": []
+  },
+  {
+   "name": "conditional: else branch",
+   "template": "{{#if clip}}{{#if sourceFolder}}{{sourceFolder}}/{{/if}}{{clip}}{{else}}none{{/if}}",
+   "relativePath": "none.mp4",
+   "errors": []
+  },
+  {
+   "name": "conditional: no else",
+   "template": "a{{#if clip}}-{{clip}}{{/if}}",
+   "relativePath": "a.mp4",
+   "errors": []
+  },
+  {
+   "name": "conditional: whitespace-only clip counts as empty",
+   "template": "{{#if clip}}X{{else}}Y{{/if}}",
+   "context": {
+    "clip": "   "
+   },
+   "relativePath": "Y.mp4",
+   "errors": []
+  },
+  {
+   "name": "tags may contain spaces",
+   "template": "{{ source }}{{ #if clip }}A{{ else }}B{{ /if }}",
+   "relativePath": "My MovieB.mp4",
+   "errors": []
+  },
+  {
+   "name": "slash in a value cannot create folders",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "a/b\\c:d*e?f\"g<h>i|j"
+   },
+   "relativePath": "a_b_c_d_e_f_g_h_i_j.mp4",
+   "errors": []
+  },
+  {
+   "name": "ampersand is kept (no HTML escaping)",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "Q&A  part   1"
+   },
+   "relativePath": "Q&A part 1.mp4",
+   "errors": []
+  },
+  {
+   "name": "control characters become spaces",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "a\tb\nc"
+   },
+   "relativePath": "a b c.mp4",
+   "errors": []
+  },
+  {
+   "name": "trailing dots are removed",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "name..."
+   },
+   "relativePath": "name.mp4",
+   "errors": []
+  },
+  {
+   "name": "unicode is kept",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "Ünïcödé 日本語"
+   },
+   "relativePath": "Ünïcödé 日本語.mp4",
+   "errors": []
+  },
+  {
+   "name": "illegal characters in the template itself",
+   "template": "a-b:c*d",
+   "relativePath": "a-b_c_d.mp4",
+   "errors": []
+  },
+  {
+   "name": "a letter followed by a colon looks like a drive",
+   "template": "a:b",
+   "relativePath": "",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "backslash in the template separates folders",
+   "template": "{{source}}\\{{nn}}",
+   "relativePath": "My Movie/02.mp4",
+   "errors": []
+  },
+  {
+   "name": "empty and dot segments are dropped",
+   "template": "./a//b/./{{nn}}",
+   "relativePath": "a/b/02.mp4",
+   "errors": []
+  },
+  {
+   "name": "clip name '..' cannot climb",
+   "template": "{{clip}}/{{source}}",
+   "context": {
+    "clip": ".."
+   },
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "clip name '...' falls back inside the folder",
+   "template": "x/{{clip}}",
+   "context": {
+    "clip": "..."
+   },
+   "relativePath": "x/My Movie_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "dots after a variable are only trailing dots",
+   "template": "{{source}}..",
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "leading dots are kept",
+   "template": "..{{source}}",
+   "relativePath": "..My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "reserved name CON",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "CON"
+   },
+   "relativePath": "_CON.mp4",
+   "errors": []
+  },
+  {
+   "name": "reserved name with extension",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "nul.txt"
+   },
+   "relativePath": "_nul.txt.mp4",
+   "errors": []
+  },
+  {
+   "name": "reserved name COM1 lower case",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "com1"
+   },
+   "relativePath": "_com1.mp4",
+   "errors": []
+  },
+  {
+   "name": "reserved name as a folder",
+   "template": "{{clip}}/x",
+   "context": {
+    "clip": "aux"
+   },
+   "relativePath": "_aux/x.mp4",
+   "errors": []
+  },
+  {
+   "name": "similar name is not reserved",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "Console"
+   },
+   "relativePath": "Console.mp4",
+   "errors": []
+  },
+  {
+   "name": "COM10 is not reserved",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "COM10"
+   },
+   "relativePath": "COM10.mp4",
+   "errors": []
+  },
+  {
+   "name": "file name stem is capped so name plus extension is 200",
+   "template": "{{clip}}",
+   "context": {
+    "clip": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "relativePath": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.mp4",
+   "errors": []
+  },
+  {
+   "name": "folder name capped at 200",
+   "template": "{{clip}}/x",
+   "context": {
+    "clip": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   },
+   "relativePath": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/x.mp4",
+   "errors": []
+  },
+  {
+   "name": "empty template falls back",
+   "template": "",
+   "relativePath": "My Movie_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "blank template falls back",
+   "template": "   ",
+   "relativePath": "My Movie_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "empty clip name falls back",
+   "template": "{{clip}}",
+   "relativePath": "My Movie_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "empty file name keeps its folders",
+   "template": "{{source}}/",
+   "relativePath": "My Movie/My Movie_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "fallback without a source",
+   "template": "{{clip}}",
+   "context": {
+    "source": ""
+   },
+   "relativePath": "clip_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "literal extension is not doubled",
+   "template": "{{source}}.mp4",
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "extension match ignores case",
+   "template": "{{source}}.MP4",
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "{{ext}} at the end is not doubled",
+   "template": "{{source}}.{{ext}}",
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "a different literal extension is kept",
+   "template": "{{source}}.mkv",
+   "relativePath": "My Movie.mkv.mp4",
+   "errors": []
+  },
+  {
+   "name": "no extension when ext is empty",
+   "template": "{{source}}",
+   "context": {
+    "ext": ""
+   },
+   "relativePath": "My Movie",
+   "errors": []
+  },
+  {
+   "name": "leading dot in ext is ignored",
+   "template": "{{source}}",
+   "context": {
+    "ext": ".mp4"
+   },
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "unknown variable",
+   "template": "{{foo}}",
+   "relativePath": "",
+   "errors": [
+    "Unknown variable \"foo\"."
+   ]
+  },
+  {
+   "name": "variable names are case-sensitive",
+   "template": "{{Source}}",
+   "relativePath": "",
+   "errors": [
+    "Unknown variable \"Source\"."
+   ]
+  },
+  {
+   "name": "unknown variable in a condition",
+   "template": "{{#if foo}}x{{/if}}",
+   "relativePath": "",
+   "errors": [
+    "Unknown variable \"foo\"."
+   ]
+  },
+  {
+   "name": "unknown variable reported once",
+   "template": "{{foo}}{{foo}}",
+   "relativePath": "",
+   "errors": [
+    "Unknown variable \"foo\"."
+   ]
+  },
+  {
+   "name": "unclosed if",
+   "template": "{{#if clip}}x",
+   "relativePath": "",
+   "errors": [
+    "Missing \"{{/if}}\" for \"{{#if clip}}\"."
+   ]
+  },
+  {
+   "name": "stray /if",
+   "template": "x{{/if}}",
+   "relativePath": "",
+   "errors": [
+    "\"{{/if}}\" without a matching \"{{#if}}\"."
+   ]
+  },
+  {
+   "name": "stray else",
+   "template": "{{else}}",
+   "relativePath": "",
+   "errors": [
+    "\"{{else}}\" without a matching \"{{#if}}\"."
+   ]
+  },
+  {
+   "name": "two elses",
+   "template": "{{#if clip}}a{{else}}b{{else}}c{{/if}}",
+   "relativePath": "",
+   "errors": [
+    "\"{{else}}\" used twice in one \"{{#if}}\"."
+   ]
+  },
+  {
+   "name": "unclosed tag",
+   "template": "{{source",
+   "relativePath": "",
+   "errors": [
+    "Unclosed \"{{\" in template."
+   ]
+  },
+  {
+   "name": "empty tag",
+   "template": "{{}}",
+   "relativePath": "",
+   "errors": [
+    "Empty \"{{}}\" tag."
+   ]
+  },
+  {
+   "name": "if without a name",
+   "template": "{{#if}}x{{/if}}",
+   "relativePath": "",
+   "errors": [
+    "\"{{#if}}\" needs exactly one variable name."
+   ]
+  },
+  {
+   "name": "if with two names",
+   "template": "{{#if clip source}}x{{/if}}",
+   "relativePath": "",
+   "errors": [
+    "\"{{#if}}\" needs exactly one variable name."
+   ]
+  },
+  {
+   "name": "unsupported tags",
+   "template": "{{#each x}}{{/each}}",
+   "relativePath": "",
+   "errors": [
+    "Unsupported tag \"{{#each x}}\".",
+    "Unsupported tag \"{{/each}}\"."
+   ]
+  },
+  {
+   "name": "parent segment at start",
+   "template": "../x",
+   "relativePath": "",
+   "errors": [
+    "Template must not contain \"..\" path segments."
+   ]
+  },
+  {
+   "name": "parent segment in the middle",
+   "template": "a/../b",
+   "relativePath": "",
+   "errors": [
+    "Template must not contain \"..\" path segments."
+   ]
+  },
+  {
+   "name": "parent segment with spaces",
+   "template": "a/.. /b",
+   "relativePath": "",
+   "errors": [
+    "Template must not contain \"..\" path segments."
+   ]
+  },
+  {
+   "name": "parent segment with backslash",
+   "template": "a\\..\\b",
+   "relativePath": "",
+   "errors": [
+    "Template must not contain \"..\" path segments."
+   ]
+  },
+  {
+   "name": "absolute path",
+   "template": "/abs/{{nn}}",
+   "relativePath": "",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "absolute path with backslash",
+   "template": "\\abs\\{{nn}}",
+   "relativePath": "",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "drive letter",
+   "template": "C:\\x",
+   "relativePath": "",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "drive letter, lower case, forward slash",
+   "template": "c:/x",
+   "relativePath": "",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "UNC path",
+   "template": "\\\\server\\share\\x",
+   "relativePath": "",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "absolute path only in the branch taken",
+   "template": "{{#if clip}}/x{{else}}y{{/if}}",
+   "relativePath": "y.mp4",
+   "errors": []
+  },
+  {
+   "name": "absolute path in the branch taken",
+   "template": "{{#if clip}}/x{{else}}y{{/if}}",
+   "context": {
+    "clip": "c"
+   },
+   "relativePath": "",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "syntax errors are reported before path errors",
+   "template": "../{{foo}}",
+   "relativePath": "",
+   "errors": [
+    "Unknown variable \"foo\"."
+   ]
+  },
+  {
+   "name": "variables: title",
+   "template": "{{title}}",
+   "relativePath": "The Big Trip.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: title falls back to the source name when empty",
+   "template": "{{title}}",
+   "context": {
+    "title": ""
+   },
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: blank title falls back to the source name",
+   "template": "{{title}}",
+   "context": {
+    "title": "   "
+   },
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: title with illegal characters",
+   "template": "{{title}}",
+   "context": {
+    "title": "AC/DC: Live?"
+   },
+   "relativePath": "AC_DC_ Live_.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: name is the source file name by default",
+   "template": "{{name}}",
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: name is the Cove title when nameBase is title",
+   "template": "{{name}}",
+   "context": {
+    "nameBase": "title"
+   },
+   "relativePath": "The Big Trip.mp4",
+   "errors": []
+  },
+  {
+   "name": "variables: name falls back to the source name when there is no title",
+   "template": "{{name}}",
+   "context": {
+    "nameBase": "title",
+    "title": ""
+   },
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "name in a folder template",
+   "template": "{{name}}/{{name}}_{{nn}}",
+   "context": {
+    "nameBase": "title"
+   },
+   "relativePath": "The Big Trip/The Big Trip_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "fallback file name follows nameBase",
+   "template": "{{clip}}",
+   "context": {
+    "nameBase": "title"
+   },
+   "relativePath": "The Big Trip_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "fallback file name without any name",
+   "template": "{{clip}}",
+   "context": {
+    "source": "",
+    "nameBase": "source"
+   },
+   "relativePath": "clip_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "conditional on title is always set (it falls back)",
+   "template": "{{#if title}}T{{else}}N{{/if}}",
+   "context": {
+    "title": ""
+   },
+   "relativePath": "T.mp4",
+   "errors": []
+  }
+ ],
+ "validate": [
+  {
+   "name": "empty",
+   "template": "",
+   "errors": []
+  },
+  {
+   "name": "preset flat",
+   "template": "{{source}}_{{nn}}_{{in}}-{{out}}",
+   "errors": []
+  },
+  {
+   "name": "preset by source",
+   "template": "{{source}}/{{source}}_{{nn}}_{{in}}-{{out}}",
+   "errors": []
+  },
+  {
+   "name": "preset by date",
+   "template": "{{y}}/{{y}}-{{MM}}-{{dd}}/{{source}}_{{nn}}",
+   "errors": []
+  },
+  {
+   "name": "preset by source and date",
+   "template": "{{source}}/{{date}}/{{#if clip}}{{clip}}{{else}}clip_{{nn}}{{/if}}",
+   "errors": []
+  },
+  {
+   "name": "preset descriptive",
+   "template": "{{#if clip}}{{clip}}{{else}}{{source}}_{{nn}}{{/if}}_{{codec}}_{{res}}",
+   "errors": []
+  },
+  {
+   "name": "a letter followed by a colon looks like a drive",
+   "template": "a:b",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "unknown variable",
+   "template": "{{foo}}",
+   "errors": [
+    "Unknown variable \"foo\"."
+   ]
+  },
+  {
+   "name": "variable names are case-sensitive",
+   "template": "{{Source}}",
+   "errors": [
+    "Unknown variable \"Source\"."
+   ]
+  },
+  {
+   "name": "unknown variable in a condition",
+   "template": "{{#if foo}}x{{/if}}",
+   "errors": [
+    "Unknown variable \"foo\"."
+   ]
+  },
+  {
+   "name": "unknown variable reported once",
+   "template": "{{foo}}{{foo}}",
+   "errors": [
+    "Unknown variable \"foo\"."
+   ]
+  },
+  {
+   "name": "unclosed if",
+   "template": "{{#if clip}}x",
+   "errors": [
+    "Missing \"{{/if}}\" for \"{{#if clip}}\"."
+   ]
+  },
+  {
+   "name": "stray /if",
+   "template": "x{{/if}}",
+   "errors": [
+    "\"{{/if}}\" without a matching \"{{#if}}\"."
+   ]
+  },
+  {
+   "name": "stray else",
+   "template": "{{else}}",
+   "errors": [
+    "\"{{else}}\" without a matching \"{{#if}}\"."
+   ]
+  },
+  {
+   "name": "two elses",
+   "template": "{{#if clip}}a{{else}}b{{else}}c{{/if}}",
+   "errors": [
+    "\"{{else}}\" used twice in one \"{{#if}}\"."
+   ]
+  },
+  {
+   "name": "unclosed tag",
+   "template": "{{source",
+   "errors": [
+    "Unclosed \"{{\" in template."
+   ]
+  },
+  {
+   "name": "empty tag",
+   "template": "{{}}",
+   "errors": [
+    "Empty \"{{}}\" tag."
+   ]
+  },
+  {
+   "name": "if without a name",
+   "template": "{{#if}}x{{/if}}",
+   "errors": [
+    "\"{{#if}}\" needs exactly one variable name."
+   ]
+  },
+  {
+   "name": "if with two names",
+   "template": "{{#if clip source}}x{{/if}}",
+   "errors": [
+    "\"{{#if}}\" needs exactly one variable name."
+   ]
+  },
+  {
+   "name": "unsupported tags",
+   "template": "{{#each x}}{{/each}}",
+   "errors": [
+    "Unsupported tag \"{{#each x}}\".",
+    "Unsupported tag \"{{/each}}\"."
+   ]
+  },
+  {
+   "name": "parent segment at start",
+   "template": "../x",
+   "errors": [
+    "Template must not contain \"..\" path segments."
+   ]
+  },
+  {
+   "name": "parent segment in the middle",
+   "template": "a/../b",
+   "errors": [
+    "Template must not contain \"..\" path segments."
+   ]
+  },
+  {
+   "name": "parent segment with spaces",
+   "template": "a/.. /b",
+   "errors": [
+    "Template must not contain \"..\" path segments."
+   ]
+  },
+  {
+   "name": "parent segment with backslash",
+   "template": "a\\..\\b",
+   "errors": [
+    "Template must not contain \"..\" path segments."
+   ]
+  },
+  {
+   "name": "absolute path",
+   "template": "/abs/{{nn}}",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "absolute path with backslash",
+   "template": "\\abs\\{{nn}}",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "drive letter",
+   "template": "C:\\x",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "drive letter, lower case, forward slash",
+   "template": "c:/x",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "UNC path",
+   "template": "\\\\server\\share\\x",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "syntax errors are reported before path errors",
+   "template": "../{{foo}}",
+   "errors": [
+    "Unknown variable \"foo\"."
+   ]
+  },
+  {
+   "name": "absolute path in an untaken branch is still flagged",
+   "template": "{{#if clip}}/x{{else}}y{{/if}}",
+   "errors": [
+    "Template must be relative (no leading \"/\" or \"\\\" and no drive letter)."
+   ]
+  },
+  {
+   "name": "parent segment in the else branch is flagged",
+   "template": "{{#if clip}}ok{{else}}../x{{/if}}",
+   "errors": [
+    "Template must not contain \"..\" path segments."
+   ]
+  }
+ ],
+ "resolve": [
+  {
+   "name": "posix",
+   "folder": "/home/u/Videos/Clipper",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": "/home/u/Videos/Clipper/a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "posix, trailing slash and subfolders",
+   "folder": "/home/u/out/",
+   "relative": "x/y/a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": "/home/u/out/x/y/a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "posix root",
+   "folder": "/",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": "/a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "windows drive",
+   "folder": "D:\\Clips",
+   "relative": "x/a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": "D:\\Clips\\x\\a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "windows drive with forward slashes",
+   "folder": "D:/Clips/",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": "D:\\Clips\\a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "windows UNC",
+   "folder": "\\\\nas\\share\\clips",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": "\\\\nas\\share\\clips\\a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "windows drive root",
+   "folder": "C:\\",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": "C:\\a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "folder is trimmed",
+   "folder": "  /o  ",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": "/o/a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "free name, policy addNumber",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": "/o/a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "free name, policy skip",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "skip",
+   "existing": [],
+   "path": "/o/a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "free name, policy overwrite",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "overwrite",
+   "existing": [],
+   "path": "/o/a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "collision: add number",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [
+    "/o/a.mp4"
+   ],
+   "path": "/o/a (2).mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "collision: add number skips taken numbers",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [
+    "/o/a.mp4",
+    "/o/a (2).mp4"
+   ],
+   "path": "/o/a (3).mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "collision: add number in a subfolder",
+   "folder": "/o",
+   "relative": "s/a.mp4",
+   "policy": "addNumber",
+   "existing": [
+    "/o/s/a.mp4"
+   ],
+   "path": "/o/s/a (2).mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "collision: add number without extension",
+   "folder": "/o",
+   "relative": "a",
+   "policy": "addNumber",
+   "existing": [
+    "/o/a"
+   ],
+   "path": "/o/a (2)",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "collision: add number with dotted name",
+   "folder": "/o",
+   "relative": "a.b.mp4",
+   "policy": "addNumber",
+   "existing": [
+    "/o/a.b.mp4"
+   ],
+   "path": "/o/a.b (2).mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "collision: skip",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "skip",
+   "existing": [
+    "/o/a.mp4"
+   ],
+   "path": null,
+   "skipped": true,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "collision: overwrite",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "overwrite",
+   "existing": [
+    "/o/a.mp4"
+   ],
+   "path": "/o/a.mp4",
+   "skipped": false,
+   "overwrites": true,
+   "errors": []
+  },
+  {
+   "name": "collision on windows paths",
+   "folder": "D:\\o",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [
+    "D:\\o\\a.mp4"
+   ],
+   "path": "D:\\o\\a (2).mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "empty folder",
+   "folder": "",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "Output folder is not set."
+   ]
+  },
+  {
+   "name": "blank folder",
+   "folder": "   ",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "Output folder is not set."
+   ]
+  },
+  {
+   "name": "unsafe relative path: parent segment",
+   "folder": "/o",
+   "relative": "../a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"../a.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: parent in middle",
+   "folder": "/o",
+   "relative": "a/../b.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"a/../b.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: absolute",
+   "folder": "/o",
+   "relative": "/a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"/a.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: drive",
+   "folder": "/o",
+   "relative": "C:/a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"C:/a.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: illegal character",
+   "folder": "/o",
+   "relative": "a:b.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"a:b.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: empty segment",
+   "folder": "/o",
+   "relative": "a//b.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"a//b.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: dot segment",
+   "folder": "/o",
+   "relative": "./a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"./a.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: backslash",
+   "folder": "/o",
+   "relative": "a\\b.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"a\\b.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: empty",
+   "folder": "/o",
+   "relative": "",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: unsanitized trailing dot",
+   "folder": "/o",
+   "relative": "a./b.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"a./b.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "unsafe relative path: reserved name",
+   "folder": "/o",
+   "relative": "CON.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The file name \"CON.mp4\" is not a safe relative path."
+   ]
+  },
+  {
+   "name": "too long",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "maxPathLength": 10,
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The path is too long (16 of 10 characters)."
+   ]
+  },
+  {
+   "name": "just fits",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [],
+   "maxPathLength": 16,
+   "path": "/o/a.mp4",
+   "skipped": false,
+   "overwrites": false,
+   "errors": []
+  },
+  {
+   "name": "numbered name too long",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "addNumber",
+   "existing": [
+    "/o/a.mp4"
+   ],
+   "maxPathLength": 18,
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The path is too long (20 of 18 characters)."
+   ]
+  },
+  {
+   "name": "overwrite too long",
+   "folder": "/o",
+   "relative": "a.mp4",
+   "policy": "overwrite",
+   "existing": [
+    "/o/a.mp4"
+   ],
+   "maxPathLength": 10,
+   "path": null,
+   "skipped": false,
+   "overwrites": false,
+   "errors": [
+    "The path is too long (16 of 10 characters)."
+   ]
+  }
+ ]
+}

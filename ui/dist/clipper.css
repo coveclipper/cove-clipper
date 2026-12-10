@@ -1,0 +1,850 @@
+/* src/clipper.css */
+.clipper-tab,
+.clipper-settings {
+  --clipper-danger: color-mix(in srgb, #ef4444 55%, var(--color-foreground));
+  --clipper-danger-border: color-mix(in srgb, #ef4444 80%, var(--color-foreground));
+  --clipper-warning: color-mix(in srgb, #eab308 60%, var(--color-foreground));
+  --clipper-success: color-mix(in srgb, #22c55e 55%, var(--color-foreground));
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+}
+.clipper-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.clipper-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.clipper-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0;
+}
+.clipper-subtitle {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0;
+}
+.clipper-mono {
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+.clipper-secondary {
+  color: var(--color-secondary);
+}
+.clipper-muted {
+  color: var(--color-muted);
+}
+.clipper-small {
+  font-size: 0.75rem;
+}
+.clipper-break {
+  word-break: break-all;
+}
+.clipper-danger {
+  color: var(--clipper-danger);
+}
+.clipper-warning {
+  color: var(--clipper-warning);
+}
+.clipper-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.clipper-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.clipper-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.clipper-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+}
+.clipper-row[data-active=true] {
+  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+.clipper-row-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.clipper-row-head .clipper-length {
+  margin-left: auto;
+}
+.clipper-row-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+}
+.clipper-row-index {
+  width: 1.5rem;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+.clipper-time-field {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+}
+.clipper-time-field .clipper-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.clipper-time-label {
+  width: 1.75rem;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--color-secondary);
+}
+.clipper-length {
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--color-secondary);
+}
+.clipper-errors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--clipper-danger);
+}
+.clipper-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.875rem;
+  outline: none;
+}
+.clipper-input::placeholder {
+  color: var(--color-muted);
+}
+.clipper-input:focus {
+  border-color: var(--color-accent);
+}
+.clipper-input[aria-invalid=true] {
+  border-color: var(--clipper-danger-border);
+}
+.clipper-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--color-secondary);
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms;
+}
+.clipper-icon-button:hover:not(:disabled) {
+  background: var(--color-card-hover);
+  color: var(--color-foreground);
+}
+.clipper-icon-button[data-variant=danger]:hover:not(:disabled) {
+  color: var(--clipper-danger);
+}
+.clipper-icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.clipper-text-button {
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--color-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.clipper-text-button:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-foreground);
+}
+.clipper-text-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.clipper-text-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.clipper-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .clipper-tab *,
+  .clipper-settings * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.clipper-icon {
+  width: 1rem;
+  height: 1rem;
+}
+.clipper-icon-sm {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.clipper-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  align-self: flex-start;
+  padding: 0.25rem 0.5rem;
+  background: transparent;
+  color: var(--color-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.clipper-button:hover {
+  border-color: var(--color-accent);
+  color: var(--color-foreground);
+}
+.clipper-icon-button:focus-visible,
+.clipper-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.clipper-option-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  transition: opacity 120ms;
+}
+.clipper-option-row[data-dimmed=true] {
+  opacity: 0.45;
+}
+.clipper-option-label {
+  width: 5rem;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--color-secondary);
+}
+.clipper-select {
+  width: auto;
+  min-width: 10rem;
+  cursor: pointer;
+}
+.clipper-select:disabled {
+  cursor: not-allowed;
+}
+.clipper-segmented {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  overflow: hidden;
+}
+.clipper-segment {
+  position: relative;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  background: var(--color-card);
+  color: var(--color-secondary);
+}
+.clipper-segment + .clipper-segment {
+  border-left: 1px solid var(--color-border);
+}
+.clipper-segment[data-checked=true] {
+  background: var(--color-accent);
+  color: #fff;
+}
+.clipper-segment input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.clipper-segment:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.clipper-info {
+  display: inline-flex;
+  color: var(--color-secondary);
+  cursor: help;
+}
+.clipper-section p {
+  margin: 0;
+}
+.clipper-folder-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.clipper-folder-row .clipper-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.clipper-section p[data-kind] {
+  color: var(--color-secondary);
+}
+.clipper-section p[data-kind=ok] {
+  color: var(--clipper-success);
+}
+.clipper-section p[data-kind=warning] {
+  color: var(--clipper-warning);
+}
+.clipper-section p[data-kind=error] {
+  color: var(--clipper-danger);
+}
+.clipper-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.clipper-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.clipper-button[data-variant=primary] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+.clipper-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.clipper-browser {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+}
+.clipper-browser-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.clipper-browser-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 12rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.clipper-browser-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.25rem 0.5rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0.25rem;
+  color: var(--color-foreground);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.clipper-browser-item:hover {
+  background: var(--color-card-hover);
+}
+.clipper-browser-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.clipper-browser-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.clipper-variables {
+  font-size: 0.75rem;
+  color: var(--color-secondary);
+}
+.clipper-variables summary {
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+.clipper-variables summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.clipper-chip-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+}
+.clipper-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.clipper-chip {
+  padding: 0.125rem 0.5rem;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  font-size: 0.75rem;
+}
+.clipper-chip:hover {
+  border-color: var(--color-accent);
+}
+.clipper-chip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.clipper-preview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.clipper-preview li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+.clipper-preview li[data-sample] .clipper-mono {
+  color: var(--color-muted);
+}
+.clipper-section > .clipper-select {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.clipper-preview .clipper-mono {
+  font-size: 0.8125rem;
+}
+.clipper-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 44rem;
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+}
+.clipper-settings p {
+  margin: 0;
+}
+.clipper-savebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.clipper-defaults-note {
+  line-height: 1.4;
+}
+.clipper-savebar [data-kind=ok] {
+  color: var(--clipper-success);
+}
+.clipper-style-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.clipper-style {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+}
+.clipper-style-name {
+  font-weight: 600;
+}
+.clipper-style-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.clipper-link[data-variant=danger] {
+  color: var(--clipper-danger);
+}
+.clipper-link:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+.clipper-folder-row .clipper-button {
+  white-space: nowrap;
+}
+.clipper-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.clipper-tabs button {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+.clipper-tabs button:hover {
+  color: var(--color-foreground);
+}
+.clipper-tabs button[aria-selected=true] {
+  color: var(--color-foreground);
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+.clipper-tabs button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.clipper-tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.clipper-tabpanel[hidden] {
+  display: none;
+}
+.clipper-submit {
+  gap: 0.5rem;
+}
+.clipper-submit-button {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.clipper-reasons {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.clipper-button[data-variant=danger]:hover:not(:disabled) {
+  border-color: var(--clipper-danger-border);
+  color: var(--clipper-danger);
+}
+.clipper-job {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+}
+.clipper-job[data-state=running] {
+  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+.clipper-job[data-state=failed] {
+  border-color: color-mix(in srgb, var(--clipper-danger-border) 60%, transparent);
+}
+.clipper-job-head,
+.clipper-job-clip-head,
+.clipper-job-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.clipper-job-foot {
+  flex-wrap: wrap;
+}
+.clipper-job-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.clipper-job-title {
+  font-weight: 600;
+}
+.clipper-badge {
+  flex-shrink: 0;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  border: 1px solid var(--color-border);
+  color: var(--color-secondary);
+}
+.clipper-badge[data-state=running] {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.clipper-badge[data-state=completed],
+.clipper-badge[data-state=done] {
+  color: var(--clipper-success);
+  border-color: var(--clipper-success);
+}
+.clipper-badge[data-state=failed] {
+  color: var(--clipper-danger);
+  border-color: var(--clipper-danger-border);
+}
+.clipper-badge[data-state=canceled],
+.clipper-badge[data-state=skipped] {
+  color: var(--clipper-warning);
+  border-color: var(--clipper-warning);
+}
+.clipper-progress {
+  height: 0.5rem;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.clipper-progress-small {
+  height: 0.25rem;
+}
+.clipper-progress-fill {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 300ms linear;
+}
+.clipper-progress[data-state=completed] .clipper-progress-fill {
+  background: var(--clipper-success);
+}
+.clipper-progress[data-state=failed] .clipper-progress-fill {
+  background: var(--clipper-danger-border);
+}
+.clipper-progress[data-state=canceled] .clipper-progress-fill {
+  background: var(--clipper-warning);
+}
+.clipper-job-warnings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.clipper-job-clips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.clipper-job-clip {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--color-border);
+}
+.clipper-job-clip-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.clipper-job-file {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.clipper-job-details summary {
+  cursor: pointer;
+  color: var(--color-secondary);
+}
+.clipper-pre {
+  margin: 0.25rem 0 0;
+  padding: 0.5rem;
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  font-family:
+    ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}
+.clipper-kbd {
+  padding: 0 0.3rem;
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: 0.25rem;
+  background: var(--color-card);
+  font-family:
+    ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  font-size: 0.6875rem;
+  color: var(--color-foreground);
+}
+.clipper-mark-status {
+  min-height: 1.1em;
+  margin: 0;
+}
+@keyframes clipper-flash-a {
+  0% {
+    background: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  }
+  100% {
+    background: var(--color-card);
+  }
+}
+@keyframes clipper-flash-b {
+  0% {
+    background: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  }
+  100% {
+    background: var(--color-card);
+  }
+}
+.clipper-input[data-flash=a] {
+  animation: clipper-flash-a 700ms ease-out;
+}
+.clipper-input[data-flash=b] {
+  animation: clipper-flash-b 700ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .clipper-input[data-flash] {
+    animation: none;
+    border-color: var(--color-accent);
+  }
+}
+.clipper-add-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.clipper-submit-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.clipper-crf {
+  width: 6rem;
+}
+.clipper-preset-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.clipper-preset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.clipper-field-error {
+  color: var(--clipper-danger);
+}
+.clipper-global-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+.clipper-contents {
+  display: contents;
+}
+.clipper-confirm {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--clipper-danger);
+  border-radius: 0.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.clipper-file-button {
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.clipper-file-button:focus-within {
+  outline: 2px solid var(--color-accent, #60a5fa);
+  outline-offset: 2px;
+}
+.clipper-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.clipper-skeleton-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.clipper-skeleton {
+  height: 2.5rem;
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  animation: clipper-pulse 1.4s ease-in-out infinite;
+}
+.clipper-skeleton[data-short=true] {
+  height: 1rem;
+  width: 60%;
+}
+@keyframes clipper-pulse {
+  0%, 100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}

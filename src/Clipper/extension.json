@@ -1,0 +1,26 @@
+{
+  "id": "community.clipper",
+  "name": "CoveClipper",
+  "version": "0.1.0",
+  "description": "Mark in/out points on a video and export clips as background jobs.",
+  "author": "coveclipper",
+  "url": "https://github.com/coveclipper/cove-clipper",
+  "kind": "extension",
+  "categories": [
+    "tools"
+  ],
+  "minCoveVersion": "1.7.0",
+  "entryDll": "Clipper.dll",
+  "jsBundle": "ui/clipper.js",
+  "cssBundle": "ui/clipper.css",
+  "dependencies": {},
+  "externalDependencies": [],
+  "settings": [],
+  "tutorialTopics": [],
+  "sharedAssemblies": [],
+  "permissions": {
+    "network": [],
+    "scraperRuntime": [],
+    "downloaderRuntime": []
+  }
+}

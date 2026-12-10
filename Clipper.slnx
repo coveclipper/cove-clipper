@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Clipper/Clipper.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Clipper.Tests/Clipper.Tests.csproj" />
+  </Folder>
+</Solution>

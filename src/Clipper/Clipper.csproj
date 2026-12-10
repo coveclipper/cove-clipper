@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseLocalCoveSdk)' == 'false'">
+    <PackageReference Include="Cove.Sdk" Version="$(CoveSdkVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseLocalCoveSdk)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\..\cove\src\Cove.Sdk\Cove.Sdk.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="extension.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
+    <!-- Prebuilt frontend bundle (built from ui/ with `npm run build`, committed in ui/dist). -->
+    <None Include="..\..\ui\dist\clipper.js" Link="ui\clipper.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
+    <None Include="..\..\ui\dist\clipper.css" Link="ui\clipper.css" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
+  </ItemGroup>
+
+  <!-- Cove supplies its own host assemblies at runtime; never ship copies (a local ProjectReference can copy them). -->
+  <Target Name="RemoveHostAssembliesFromPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <_CoveHostFile Include="$(PublishDir)Cove.*.dll;$(PublishDir)Cove.*.pdb;$(PublishDir)Cove.*.xml" />
+    </ItemGroup>
+    <Delete Files="@(_CoveHostFile)" />
+  </Target>
+</Project>

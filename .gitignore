@@ -1,0 +1,15 @@
+**/bin/*
+**/obj/*
+artifacts/
+*.zip
+.DS_Store
+ui/node_modules
+ui/harness/rt/react.js
+ui/harness/rt/jsx.js
+ui/harness/rt/dom.js
+ui/harness/rt-entry-*.js
+ui/harness/clipper.js
+ui/harness/clipper.css
+ui/harness/*.png
+tests/**/bin/
+tests/**/obj/

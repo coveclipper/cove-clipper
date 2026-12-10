@@ -1,0 +1,39 @@
+# Push a tag like v0.1.0 to build clipper-<version>.zip and attach it to a GitHub release.
+# The tag must match "version" in src/Clipper/extension.json.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the tag matches extension.json
+        run: |
+          version=$(node -p "require('./src/Clipper/extension.json').version")
+          if [ "v$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match extension.json version v$version" >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Tests
+        run: |
+          dotnet test tests/Clipper.Tests
+          (cd ui && npm test)
+      - name: Publish and zip
+        run: |
+          dotnet publish src/Clipper/Clipper.csproj -c Release -o artifacts/extension
+          (cd artifacts/extension && zip -r "../clipper-${VERSION}.zip" .)
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" "artifacts/clipper-${VERSION}.zip" --title "Clipper ${VERSION}" --generate-notes
