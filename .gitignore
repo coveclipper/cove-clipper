@@ -13,3 +13,6 @@ ui/harness/clipper.css
 ui/harness/*.png
 tests/**/bin/
 tests/**/obj/
+CLIPPER_HANDOFF.md
+CLIPPER_MASTER_PLAN_v1.12.md
+CLIPPER_PROGRESS.md
