@@ -24,6 +24,12 @@ export interface SubmitParts {
   button: ReactNode;
   /** Why the button is disabled, server errors and the "Job started" note; shown under that row (null when empty). */
   notes: ReactNode;
+  /** Exports just this row; all rows stay in the list. */
+  exportRow: (rowId: string) => void;
+  /** Why this row cannot be exported now (empty when it can). */
+  rowBlockers: (rowId: string) => string[];
+  /** Outcome of the last single-row export, shown on that row. */
+  rowStatus: { rowId: string; text: string } | null;
 }
 
 /** "Create clips": enabled only when everything is ready, with the reasons listed when it is not. Returns the pieces so the tab can place them. */
@@ -37,6 +43,7 @@ export function useSubmitBar({ videoId, duration, source, onSubmitted }: SubmitB
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [started, setStarted] = useState(false);
+  const [rowStatus, setRowStatus] = useState<{ rowId: string; text: string } | null>(null);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -46,8 +53,8 @@ export function useSubmitBar({ videoId, duration, source, onSubmitted }: SubmitB
   }, []);
 
   const problems = outputProblems({ template: options.template, folder, check });
-  const blockers = submitBlockers({
-    rows: list.rows,
+  const blockersFor = (rows: typeof list.rows) => submitBlockers({
+    rows,
     videoDuration: duration,
     source,
     caps: caps.status === "ready" ? { status: "ready", caps: caps.caps } : caps.status === "error" ? { status: "error", message: caps.message } : { status: "loading" },
@@ -56,17 +63,21 @@ export function useSubmitBar({ videoId, duration, source, onSubmitted }: SubmitB
     folderChecking: check.status === "checking",
     submitting,
   });
+  const blockers = blockersFor(list.rows);
+  const rowBlockers = (rowId: string) => blockersFor(list.rows.filter((r) => r.id === rowId));
   const readyCount = buildSubmitRequest(list.rows, duration, options).clips.length;
   const fallback = codecFallbackNote(options, caps.status === "ready" ? caps.caps : null);
 
-  const submit = async () => {
-    if (blockers.length > 0 || submitting) return;
+  const submit = async (rowId?: string) => {
+    if ((rowId ? rowBlockers(rowId) : blockers).length > 0 || submitting) return;
+    const rows = rowId ? list.rows.filter((r) => r.id === rowId) : list.rows;
     const usable = caps.status === "ready" ? resolveOptions(options, caps.caps) : options;
     if (usable === null) return;
     setSubmitting(true);
     setErrors([]);
     setStarted(false);
-    const result = await submitJob(videoId, buildSubmitRequest(list.rows, duration, usable));
+    setRowStatus(null);
+    const result = await submitJob(videoId, buildSubmitRequest(rows, duration, usable));
     if (!alive.current) {
       if (result.ok) jobsStore.track(result.job);
       return;
@@ -75,8 +86,14 @@ export function useSubmitBar({ videoId, duration, source, onSubmitted }: SubmitB
     if (result.ok) {
       jobsStore.track(result.job);
       if (check.status === "ready" && check.result.exists) rememberFolder(check.result.path);
-      setStarted(true);
-      onSubmitted(result.job.id);
+      // A single export stays on this tab, ready for the next preset or clip.
+      if (rowId) setRowStatus({ rowId, text: "Export started (see Jobs)" });
+      else {
+        setStarted(true);
+        onSubmitted(result.job.id);
+      }
+    } else if (rowId) {
+      setRowStatus({ rowId, text: result.errors.join(" ") });
     } else {
       setErrors(result.errors);
     }
@@ -126,5 +143,5 @@ export function useSubmitBar({ videoId, duration, source, onSubmitted }: SubmitB
     </div>
   ) : null;
 
-  return { button, notes };
+  return { button, notes, exportRow: (rowId: string) => void submit(rowId), rowBlockers, rowStatus };
 }

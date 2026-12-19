@@ -19,6 +19,15 @@ export interface ClipRow {
   outInvalid: boolean;
   /** Optional user-given clip name (feeds {{clip}}). */
   name: string;
+  /** Optional segment title typed under the clip (feeds {{segment-title}} and the Cove segment). */
+  segmentTitle: string;
+}
+
+export interface LoadedClip {
+  name: string;
+  segmentTitle: string;
+  in: number;
+  out: number;
 }
 
 export interface ClipListState {
@@ -36,10 +45,14 @@ export type ClipListAction =
   | { type: "commit"; id: string; field: TimeField }
   | { type: "setTime"; id: string; field: TimeField; seconds: number }
   | { type: "setName"; id: string; name: string }
-  | { type: "focus"; id: string };
+  | { type: "setSegmentTitle"; id: string; title: string }
+  | { type: "focus"; id: string }
+  | { type: "clear" }
+  | { type: "load"; clips: LoadedClip[] }
+  | { type: "restore"; rows: ClipRow[] };
 
 const emptyRow = (id: string): ClipRow => ({
-  id, inText: "", outText: "", in: null, out: null, inInvalid: false, outInvalid: false, name: "",
+  id, inText: "", outText: "", in: null, out: null, inInvalid: false, outInvalid: false, name: "", segmentTitle: "",
 });
 
 /** A new list starts with one empty row. */
@@ -62,6 +75,23 @@ function updateRow(state: ClipListState, id: string, fn: (row: ClipRow) => ClipR
 
 export function clipListReducer(state: ClipListState, action: ClipListAction): ClipListState {
   switch (action.type) {
+    case "load": {
+      // Keeps what is already entered; blank rows are dropped and exact repeats are not added twice.
+      const rows = state.rows.filter((r) => r.in !== null || r.out !== null || r.name || r.segmentTitle);
+      let nextId = state.nextId;
+      for (const c of action.clips) {
+        if (rows.some((r) => r.in === c.in && r.out === c.out && r.segmentTitle === c.segmentTitle)) continue;
+        rows.push({ ...emptyRow(`r${nextId++}`), name: c.name, segmentTitle: c.segmentTitle, in: c.in, out: c.out,
+          inText: formatTime(c.in), outText: formatTime(c.out) });
+      }
+      return rows.length ? { rows, activeRowId: null, nextId } : state;
+    }
+    case "clear": {
+      const id = `r${state.nextId}`;
+      return { rows: [emptyRow(id)], activeRowId: null, nextId: state.nextId + 1 };
+    }
+    case "restore":
+      return action.rows.length > 0 ? { ...state, rows: action.rows, activeRowId: null } : state;
     case "add": {
       const id = `r${state.nextId}`;
       return { rows: [...state.rows, emptyRow(id)], activeRowId: id, nextId: state.nextId + 1 };
@@ -95,6 +125,8 @@ export function clipListReducer(state: ClipListState, action: ClipListAction): C
     }
     case "setName":
       return updateRow(state, action.id, (r) => ({ ...r, name: action.name }));
+    case "setSegmentTitle":
+      return updateRow(state, action.id, (r) => ({ ...r, segmentTitle: action.title }));
     case "focus":
       return state.rows.some((r) => r.id === action.id) && state.activeRowId !== action.id
         ? { ...state, activeRowId: action.id }
@@ -159,7 +191,7 @@ export function validateRow(row: ClipRow, videoDuration: number): RowValidation 
   let status: RowStatus;
   if (inError || outError || rangeError) status = "invalid";
   else if (row.in !== null && row.out !== null) status = "valid";
-  else if (row.in === null && row.out === null && !row.inText.trim() && !row.outText.trim() && !row.name.trim()) status = "empty";
+  else if (row.in === null && row.out === null && !row.inText.trim() && !row.outText.trim() && !row.name.trim() && !row.segmentTitle.trim()) status = "empty";
   else status = "incomplete";
 
   return { status, inError, outError, rangeError, warning, duration };

@@ -3,6 +3,7 @@
  * only valid clip rows are exported, numbered 1..n in order.
  */
 import { sortByTime } from "../clips/clipList.ts";
+import { templateSegmentTitle, type SegmentTitleSource } from "../clips/segmentTitle.ts";
 import { lastSegment, parentFolder } from "../folders/folderPath.ts";
 import type { ExportOptions } from "../options/options.ts";
 import { renderTemplate, validateTemplate } from "./template.ts";
@@ -19,6 +20,7 @@ export interface PreviewClip {
   name: string;
   in: number;
   out: number;
+  segmentTitle?: string;
 }
 
 export interface PreviewItem {
@@ -44,7 +46,7 @@ export interface PreviewResult {
 export const SAMPLE_SOURCE: PreviewSource = { fileName: "My video.mp4", path: "/videos/Holiday/My video.mp4", title: "Summer Holiday" };
 export const SAMPLE_CLIPS: ReadonlyArray<PreviewClip> = [
   { name: "", in: 10, out: 65 },
-  { name: "Highlight", in: 120, out: 185.5 },
+  { name: "Highlight", in: 120, out: 185.5, segmentTitle: "Best moment" },
 ];
 
 /** `source` (no extension), `sourceExt` (no dot), `sourceFolder` (parent folder's name) and `title` from the source. */
@@ -69,6 +71,8 @@ export interface PreviewInput {
   now: Date;
   presetName?: string;
   jobId?: string;
+  /** The saved default for blank segment titles. */
+  segmentTitleSource?: SegmentTitleSource;
 }
 
 export function buildPreview(input: PreviewInput): PreviewResult {
@@ -98,6 +102,7 @@ export function buildPreview(input: PreviewInput): PreviewResult {
       preset: input.presetName ?? "Default",
       jobId: input.jobId ?? "a1b2c3",
       date: dateParts(input.now),
+      segmentTitle: templateSegmentTitle(clip.segmentTitle ?? "", clip.name, input.segmentTitleSource ?? "none"),
     };
     const { relativePath, notes } = renderTemplate(options.template, ctx);
     const key = relativePath.toLowerCase();

@@ -810,6 +810,60 @@
    },
    "relativePath": "T.mp4",
    "errors": []
+  },
+  {
+   "name": "segment title in the file name",
+   "template": "{{source}}_{{in}}-{{out}}_{{segment-title}}",
+   "context": {
+    "segmentTitle": "Best moment"
+   },
+   "relativePath": "My Movie_00h01m05s-00h02m10s_Best moment.mp4",
+   "errors": []
+  },
+  {
+   "name": "blank segment title drops the separator before it",
+   "template": "{{source}}_{{in}}-{{out}}_{{segment-title}}",
+   "relativePath": "My Movie_00h01m05s-00h02m10s.mp4",
+   "errors": []
+  },
+  {
+   "name": "segment title of spaces counts as blank",
+   "template": "{{source}}_{{in}}-{{out}}_{{segment-title}}",
+   "context": {
+    "segmentTitle": "   "
+   },
+   "relativePath": "My Movie_00h01m05s-00h02m10s.mp4",
+   "errors": []
+  },
+  {
+   "name": "blank segment title drops a spaced dash",
+   "template": "{{source}} - {{segment-title}}",
+   "relativePath": "My Movie.mp4",
+   "errors": []
+  },
+  {
+   "name": "blank segment title between two values",
+   "template": "{{source}}_{{segment-title}}_{{nn}}",
+   "relativePath": "My Movie_02.mp4",
+   "errors": []
+  },
+  {
+   "name": "segment title cannot make folders",
+   "template": "{{segment-title}}",
+   "context": {
+    "segmentTitle": "a/b"
+   },
+   "relativePath": "a_b.mp4",
+   "errors": []
+  },
+  {
+   "name": "segment title condition",
+   "template": "{{source}}{{#if segment-title}} [{{segment-title}}]{{/if}}",
+   "context": {
+    "segmentTitle": "x"
+   },
+   "relativePath": "My Movie [x].mp4",
+   "errors": []
   }
  ],
  "validate": [

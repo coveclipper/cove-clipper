@@ -1,3 +1,6 @@
+import { useSyncExternalStore } from "@cove/runtime/react";
+import { getPresetState, subscribePresets } from "../presets/presetsStore.ts";
+import type { SegmentTitleSource } from "../clips/segmentTitle.ts";
 import { resolveOptions, type ExportOptions } from "../options/options.ts";
 import { useCapabilities, useOptions } from "../options/useOptions.ts";
 import { effectiveOut, validRows } from "../clips/clipList.ts";
@@ -17,18 +20,20 @@ export interface TemplatePreviewProps {
 export function TemplatePreview({ videoId, source, duration }: TemplatePreviewProps) {
   const options = useOptions();
   const [state] = useClipList(videoId);
-  const clips = validRows(state, duration).map((r) => ({ name: r.name, in: r.in ?? 0, out: effectiveOut(r.out ?? 0, duration) }));
-  return <PreviewPanel options={options} clips={clips} source={source} />;
+  const clips = validRows(state, duration).map((r) => ({ name: r.name, in: r.in ?? 0, out: effectiveOut(r.out ?? 0, duration), segmentTitle: r.segmentTitle }));
+  const { global } = useSyncExternalStore(subscribePresets, getPresetState, getPresetState);
+  return <PreviewPanel options={options} clips={clips} source={source} segmentTitleSource={global.segmentTitleSource} />;
 }
 
 export interface PreviewPanelProps {
   options: ExportOptions;
   clips: PreviewClip[];
   source: VideoSource | null;
+  segmentTitleSource?: SegmentTitleSource;
 }
 
 /** The preview list itself. With no clips it shows made-up example rows (the settings page always does). */
-export function PreviewPanel({ options, clips, source }: PreviewPanelProps) {
+export function PreviewPanel({ options, clips, source, segmentTitleSource }: PreviewPanelProps) {
   const { caps } = useCapabilities();
   // Show the codec a job would really use (an unavailable choice falls back to x264).
   const effective = resolveOptions(options, caps) ?? options;
@@ -37,6 +42,7 @@ export function PreviewPanel({ options, clips, source }: PreviewPanelProps) {
     clips,
     source: source ? { fileName: source.fileName, path: source.path, title: source.title } : null,
     now: new Date(),
+    segmentTitleSource,
   });
 
   return (

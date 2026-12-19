@@ -42,10 +42,11 @@
 .clipper-row[data-active="true"] { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); }
 .clipper-row-head { display: flex; align-items: center; gap: 0.75rem; }
 .clipper-row-head .clipper-length { margin-left: auto; }
-.clipper-row-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1rem; }
+/* Two columns when there is room; In and Out stack when the panel is narrow, so a full 00:00:00.000 always fits. */
+.clipper-row-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.5rem 1rem; }
 .clipper-row-index { width: 1.5rem; flex-shrink: 0; font-size: 0.75rem; font-weight: 600; color: var(--color-secondary); }
 .clipper-time-field { display: flex; min-width: 0; align-items: center; gap: 0.25rem; }
-.clipper-time-field .clipper-input { flex: 1 1 0; min-width: 0; }
+.clipper-time-field .clipper-input { flex: 1 1 0; min-width: calc(12ch + 1.5rem); }
 .clipper-time-label { width: 1.75rem; flex-shrink: 0; font-size: 0.75rem; color: var(--color-secondary); }
 .clipper-length { text-align: right; font-size: 0.75rem; color: var(--color-secondary); }
 .clipper-errors { list-style: none; margin: 0; padding: 0; font-size: 0.75rem; color: var(--clipper-danger); }
@@ -285,3 +286,5 @@
 .clipper-skeleton { height: 2.5rem; border-radius: 0.375rem; background: var(--color-surface); border: 1px solid var(--color-border); animation: clipper-pulse 1.4s ease-in-out infinite; }
 .clipper-skeleton[data-short="true"] { height: 1rem; width: 60%; }
 @keyframes clipper-pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+.clipper-check-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; }

@@ -27,11 +27,11 @@ export interface DraftStorage {
   removeItem(key: string): void;
 }
 
-interface StoredRow { n: string; i: number | null; o: number | null; it: string; ot: string }
+interface StoredRow { n: string; s?: string; i: number | null; o: number | null; it: string; ot: string }
 interface StoredVideo { t: number; rows: StoredRow[] }
 type StoredDrafts = Record<string, StoredVideo>;
 
-const rowIsEmpty = (r: ClipRow) => r.name === "" && r.in === null && r.out === null && r.inText.trim() === "" && r.outText.trim() === "";
+const rowIsEmpty = (r: ClipRow) => r.name === "" && r.segmentTitle === "" && r.in === null && r.out === null && r.inText.trim() === "" && r.outText.trim() === "";
 
 /** True when the list holds nothing worth saving (only blank rows). */
 export function isEmptyDraft(state: ClipListState): boolean {
@@ -44,7 +44,7 @@ const goodSeconds = (v: unknown): number | null =>
 const goodText = (v: unknown, max: number): string => (typeof v === "string" ? v.slice(0, max) : "");
 
 function toStoredRow(r: ClipRow): StoredRow {
-  return { n: r.name, i: r.in, o: r.out, it: r.in === null ? r.inText : "", ot: r.out === null ? r.outText : "" };
+  return { n: r.name, ...(r.segmentTitle ? { s: r.segmentTitle } : {}), i: r.in, o: r.out, it: r.in === null ? r.inText : "", ot: r.out === null ? r.outText : "" };
 }
 
 /** Rebuilds a list from one stored video; null when nothing usable is in it. */
@@ -67,6 +67,7 @@ export function rowsFromStored(value: unknown): ClipListState | null {
       inInvalid: false,
       outInvalid: false,
       name: goodText(s.n, MAX_NAME),
+      segmentTitle: goodText(s.s, MAX_NAME),
     };
     out.push(row);
   }

@@ -15,6 +15,7 @@ public sealed class JobPlanner(Func<string, bool>? exists = null, Func<string, F
 {
     public const int MaxClips = 200;
     public const int MaxClipNameLength = 200;
+    public const int MaxSegmentTitleLength = 200;
     /// <summary>The player's duration can differ slightly from Cove's scanned one.</summary>
     public const double DurationToleranceSeconds = 0.5;
     /// <summary>Shorter clips are refused: ffmpeg would write an empty or broken file.</summary>
@@ -27,8 +28,10 @@ public sealed class JobPlanner(Func<string, bool>? exists = null, Func<string, F
     /// <param name="jobId">Short id, also available to templates as <c>{{jobId}}</c>.</param>
     /// <param name="ffmpegPath">The ffmpeg executable to use (resolved by the caller).</param>
     /// <param name="now">Local submit time, used for the date/time template variables.</param>
+    /// <param name="segmentTitleSource">The saved default for blank segment titles (see <c>ClipperSettings.SegmentTitleSource</c>).</param>
     public PlanResult Plan(
-        string jobId, VideoSourceInfo source, SubmitJobRequest? request, FfmpegCapabilities caps, string ffmpegPath, DateTime now)
+        string jobId, VideoSourceInfo source, SubmitJobRequest? request, FfmpegCapabilities caps, string ffmpegPath, DateTime now,
+        string segmentTitleSource = "none")
     {
         var errors = new List<string>();
         var warnings = new List<string>();
@@ -53,7 +56,7 @@ public sealed class JobPlanner(Func<string, bool>? exists = null, Func<string, F
         var folder = ResolveFolder(options.OutputFolder, errors, warnings);
         if (errors.Count > 0 || folder is null) return Done(errors);
 
-        var planned = RenderClips(jobId, source, clips, options, export, template, nameBase, folder, now, errors, warnings);
+        var planned = RenderClips(jobId, source, clips, options, export, template, nameBase, segmentTitleSource, folder, now, errors, warnings);
         if (errors.Count > 0 || planned is null) return Done(errors);
 
         var ext = FfmpegArgs.OutputExtension(export.Mode, source.Path);
@@ -132,6 +135,8 @@ public sealed class JobPlanner(Func<string, bool>? exists = null, Func<string, F
             if (c.Out <= c.In) { errors.Add($"{label}: the out point must be after the in point."); continue; }
             if ((c.Name ?? "").Length > MaxClipNameLength)
                 errors.Add($"{label}: the name is too long (at most {MaxClipNameLength} characters).");
+            if ((c.SegmentTitle ?? "").Length > MaxSegmentTitleLength)
+                errors.Add($"{label}: the segment title is too long (at most {MaxSegmentTitleLength} characters).");
 
             var end = c.Out;
             if (duration > 0)
@@ -164,7 +169,7 @@ public sealed class JobPlanner(Func<string, bool>? exists = null, Func<string, F
 
     private IReadOnlyList<PlannedClip>? RenderClips(
         string jobId, VideoSourceInfo source, IReadOnlyList<SubmitClip> clips, SubmitOptions options, ExportOptions export,
-        string template, string nameBase, string folder, DateTime now, List<string> errors, List<string> warnings)
+        string template, string nameBase, string segmentTitleSource, string folder, DateTime now, List<string> errors, List<string> warnings)
     {
         var (stem, sourceExt) = SplitName(source.FileName);
         var lossless = export.Mode == ClipMode.Lossless;
@@ -191,9 +196,13 @@ public sealed class JobPlanner(Func<string, bool>? exists = null, Func<string, F
             var n = k + 1;
             var clip = clips[i];
             var name = (clip.Name ?? "").Trim();
+            // What {{segment-title}} means for this clip: the typed title, else the clip name when that is the chosen default.
+            // The "filename" default is applied after the path is known, because the file name cannot contain itself.
+            var title = (clip.SegmentTitle ?? "").Trim();
+            if (title.Length == 0 && segmentTitleSource == "clipName") title = name;
             var ctx = new TemplateContext(
                 stem, sourceExt, sourceFolder, source.Title ?? "", nameBase, name, n, clips.Count,
-                clip.In, clip.Out, mode, codec, res, ext, PresetName, jobId, date);
+                clip.In, clip.Out, mode, codec, res, ext, PresetName, jobId, date) { SegmentTitle = title };
             var rendered = TemplateEngine.Render(template, ctx);
             if (rendered.Errors.Count > 0)
             {
@@ -221,10 +230,15 @@ public sealed class JobPlanner(Func<string, bool>? exists = null, Func<string, F
             }
             if (resolved.Overwrites) warnings.Add($"Clip {n} will replace an existing file.");
             planned.Add(resolved.Path!);
-            result.Add(new PlannedClip(n, name, clip.In, clip.Out, rendered.RelativePath, resolved.Path, Skipped: false, resolved.Overwrites));
+            if (title.Length == 0 && segmentTitleSource == "filename") title = FileStem(resolved.Path!);
+            result.Add(new PlannedClip(n, name, clip.In, clip.Out, rendered.RelativePath, resolved.Path, Skipped: false, resolved.Overwrites,
+                title.Length == 0 ? null : title));
         }
         return result;
     }
+
+    /// <summary>File name without folders (either slash style) and without the extension.</summary>
+    private static string FileStem(string path) => SplitName(path.Substring(path.LastIndexOfAny(new[] { '/', '\\' }) + 1)).Stem;
 
     /// <summary>Same split as the panel's preview: the extension starts at the last dot unless that dot is the first character.</summary>
     public static (string Stem, string Ext) SplitName(string fileName)

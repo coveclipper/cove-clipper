@@ -16,6 +16,7 @@ export type ClipState = "queued" | "running" | "done" | "failed" | "skipped" | "
 export interface ClipView {
   index: number;
   name: string;
+  segmentTitle?: string;
   inSec: number;
   outSec: number;
   state: ClipState;
@@ -69,6 +70,7 @@ function parseClip(json: unknown): ClipView | null {
   return {
     index: num(c.index),
     name: str(c.name),
+    segmentTitle: str(c.segmentTitle),
     inSec: num(c.inSec),
     outSec: num(c.outSec),
     state,
@@ -123,7 +125,7 @@ export function upsertJob(jobs: readonly JobView[], job: JobView): JobView[] {
 // ---------- submit ----------
 
 export interface SubmitRequest {
-  clips: Array<{ name: string; in: number; out: number }>;
+  clips: Array<{ name: string; in: number; out: number; segmentTitle?: string }>;
   options: {
     mode: ExportOptions["mode"];
     codec: ExportOptions["codec"];
@@ -141,7 +143,8 @@ export function buildSubmitRequest(rows: readonly ClipRow[], videoDuration: numb
   const clips: SubmitRequest["clips"] = [];
   for (const row of rows) {
     if (validateRow(row, videoDuration).status !== "valid" || row.in === null || row.out === null) continue;
-    clips.push({ name: row.name.trim(), in: row.in, out: effectiveOut(row.out, videoDuration) });
+    const segmentTitle = row.segmentTitle.trim();
+    clips.push({ name: row.name.trim(), in: row.in, out: effectiveOut(row.out, videoDuration), ...(segmentTitle ? { segmentTitle } : {}) });
   }
   return {
     clips,

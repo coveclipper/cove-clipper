@@ -1,4 +1,5 @@
 using Clipper.Ffmpeg;
+using Clipper.Segments;
 using Clipper.Settings;
 using Clipper.Sources;
 using Cove.Core.Auth;
@@ -24,7 +25,8 @@ public sealed class ClipperJobService(
     JobRunner runner,
     JobRegistry registry,
     SettingsService settings,
-    ConcurrencyGate gate)
+    ConcurrencyGate gate,
+    IClipSegmentWriter segmentWriter)
 {
     /// <summary>Job type shown in Cove's task list.</summary>
     public const string JobType = "clipper.export";
@@ -57,12 +59,18 @@ public sealed class ClipperJobService(
         var caps = await detector.GetAsync(false, ct);
         var jobId = Guid.NewGuid().ToString("N").Substring(0, 8);
         request = QualityDefaults.Apply(request, saved);
-        var planned = planner.Plan(jobId, source, request, caps, locator.FfmpegPath, DateTime.Now);
+        var planned = planner.Plan(jobId, source, request, caps, locator.FfmpegPath, DateTime.Now, saved.SegmentTitleSource);
         if (planned.Plan is not { } plan)
             return new SubmitResult(null, planned.Errors, NotFound: false);
 
         var (owner, includeAll) = Caller();
         var record = registry.Create(plan, owner?.Key, DateTimeOffset.Now);
+
+        // Segments are off unless enabled in settings. They are written by a background job that has no user,
+        // so the right to write them is checked here, once, for the submitter.
+        var jobSegments = ClipSegments.SelectWriter(
+            saved.AutoSegments, principals.Current?.Has(Permissions.SegmentsWrite) == true, segmentWriter, out var segmentWarning);
+        if (segmentWarning is not null) record.AddWarning(segmentWarning);
 
         // The work callback outlives this request: capture only singletons and plain values, never this scoped service.
         var jobRunner = runner;
@@ -78,7 +86,7 @@ public sealed class ClipperJobService(
                 // limit 1 = Cove's exclusive queue (below); more = up to that many Clipper jobs at once.
                 using var slot = limit > 1 ? await jobGate.EnterAsync(limit, token) : null;
                 using var sink = new CoveJobSink(progress, plan);
-                await jobRunner.RunAsync(record, plan, sink, token);
+                await jobRunner.RunAsync(record, plan, sink, token, jobSegments);
                 if (record.State == JobState.Failed)
                     throw new ClipperJobFailedException(record.Snapshot().Error ?? "The job failed.");
             },
@@ -103,6 +111,10 @@ public sealed class ClipperJobService(
     }
 
     /// <summary>Opens the job's output folder on the computer running Cove. The folder comes from the stored job, never from the client.</summary>
+    /// <summary>Segments without a job; titles follow the saved default.</summary>
+    public async Task<SegmentsOnlyResult?> SaveSegmentsAsync(int videoId, SegmentsOnlyRequest request, IClipSegmentWriter writer, CancellationToken ct) =>
+        await SegmentsOnly.WriteAsync(videoId, request.Clips, (await settings.GetAsync(ct)).SegmentTitleSource, writer, ct);
+
     public async Task<RevealServiceResult> RevealAsync(string jobId, CancellationToken ct)
     {
         var (owner, includeAll) = Caller();

@@ -51,6 +51,8 @@ export interface TemplateContext {
   preset: string;
   jobId: string;
   date: DateParts;
+  /** The clip's segment title, empty or missing if none. */
+  segmentTitle?: string;
 }
 
 export type VariableGroup = "Source" | "Clip" | "Times" | "Options" | "Date and time" | "Misc";
@@ -71,6 +73,7 @@ export const TEMPLATE_VARIABLES: ReadonlyArray<VariableInfo> = [
   { name: "n", group: "Clip", description: "Clip number (1, 2, ...)" },
   { name: "nn", group: "Clip", description: "Clip number, 2 digits" },
   { name: "nnn", group: "Clip", description: "Clip number, 3 digits" },
+  { name: "segment-title", group: "Clip", description: "Segment title (a blank one also drops the _ or - before it)" },
   { name: "total", group: "Clip", description: "Number of clips in the job" },
   { name: "in", group: "Times", description: "In point, like 00h01m05s" },
   { name: "out", group: "Times", description: "Out point, like 00h02m10s" },
@@ -143,6 +146,7 @@ export function variableValue(name: string, ctx: TemplateContext): string | unde
     case "title": return titleOrSource(ctx);
     case "name": return ctx.nameBase === "title" ? titleOrSource(ctx) : ctx.source;
     case "clip": return ctx.clip;
+    case "segment-title": return ctx.segmentTitle ?? "";
     case "n": return pad(ctx.index, 1);
     case "nn": return pad(ctx.index, 2);
     case "nnn": return pad(ctx.index, 3);

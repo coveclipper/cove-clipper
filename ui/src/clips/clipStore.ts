@@ -4,6 +4,7 @@
  * so a reload keeps them.
  */
 import { clipListReducer, createClipList, type ClipListAction, type ClipListState, type TimeField } from "./clipList.ts";
+import type { ClipRow } from "./clipList.ts";
 import { browserStorage, loadDraft, saveDraft, type DraftStorage } from "./drafts.ts";
 import { markPoint, type MarkResult } from "./hotkeys.ts";
 
@@ -65,6 +66,25 @@ export function markClipPoint(videoId: number, field: TimeField, seconds: number
   scheduleSave(videoId);
   for (const l of [...listeners]) l();
   return result;
+}
+
+const removals = new Map<number, { before: ClipRow[]; after: ClipRow[] }>();
+
+/** Removes the last row (hotkey). Returns its 1-based number, or null when the list is a single blank row. */
+export function removeLastClip(videoId: number): number | null {
+  const before = getClipList(videoId).rows;
+  const last = before[before.length - 1];
+  if (before.length === 1 && last.in === null && last.out === null && !last.name && !last.segmentTitle) return null;
+  removals.set(videoId, { before, after: [] });
+  dispatchClipList(videoId, { type: "remove", id: last.id });
+  removals.set(videoId, { before, after: getClipList(videoId).rows });
+  return before.length;
+}
+
+/** The rows from before the last hotkey removal, while nothing has changed since. */
+export function removalUndo(videoId: number): ClipRow[] | null {
+  const r = removals.get(videoId);
+  return r && r.after === getClipList(videoId).rows ? r.before : null;
 }
 
 export function subscribeClipLists(listener: () => void): () => void {

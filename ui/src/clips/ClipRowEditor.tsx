@@ -15,9 +15,16 @@ export interface ClipRowEditorProps {
   onSeek?: ((seconds: number) => void) | null;
   /** Which field to flash (a hotkey just set it), with a counter that changes on every mark. */
   flash?: { field: TimeField; seq: number } | null;
+  /** Placeholder of the segment title box, or null when the box is not needed. */
+  segmentTitleHint?: string | null;
+  looping?: boolean;
+  onExport?: (() => void) | null;
+  exportBlockers?: string[];
+  exportStatus?: string | null;
+  onLoop?: (() => void) | null;
 }
 
-export function ClipRowEditor({ row, index, validation, dispatch, currentTime, active, onSeek, flash }: ClipRowEditorProps) {
+export function ClipRowEditor({ row, index, validation, dispatch, currentTime, active, onSeek, flash, segmentTitleHint, looping, onLoop, onExport, exportBlockers = [], exportStatus }: ClipRowEditorProps) {
   const label = `Clip ${index + 1}`;
 
   const timeField = (field: TimeField, title: string) => {
@@ -94,6 +101,13 @@ export function ClipRowEditor({ row, index, validation, dispatch, currentTime, a
         <span className="clipper-row-index" aria-hidden="true">
           #{index + 1}
         </span>
+        {onExport && (
+          <button type="button" className="clipper-button" aria-label={`Export ${label}`} disabled={exportBlockers.length > 0}
+            title={exportBlockers.join(" ") || "Export only this clip. The draft list stays as it is."} onClick={onExport}>
+            Export clip
+          </button>
+        )}
+        {exportStatus && <span className="clipper-small clipper-secondary" role="status">{exportStatus}</span>}
         <span className="clipper-length clipper-mono" title="Clip length">
           Length {validation.duration !== null ? formatTime(validation.duration) : "--:--:--"}
         </span>
@@ -122,6 +136,23 @@ export function ClipRowEditor({ row, index, validation, dispatch, currentTime, a
         onFocus={() => dispatch({ type: "focus", id: row.id })}
         onChange={(e) => dispatch({ type: "setName", id: row.id, name: e.target.value })}
       />
+      {onLoop && row.in !== null && row.out !== null && row.out > row.in && (
+        <button type="button" className="clipper-link clipper-small" aria-pressed={looping} onClick={onLoop}>
+          {looping ? "Stop loop" : "Loop preview"}
+        </button>
+      )}
+      {segmentTitleHint && (
+        <input
+          type="text"
+          placeholder={segmentTitleHint}
+          aria-label={`${label} segment title`}
+          value={row.segmentTitle}
+          maxLength={200}
+          className="clipper-input"
+          onFocus={() => dispatch({ type: "focus", id: row.id })}
+          onChange={(e) => dispatch({ type: "setSegmentTitle", id: row.id, title: e.target.value })}
+        />
+      )}
       {errors.length > 0 && (
         <ul className="clipper-errors" role="alert">
           {errors.map((m) => (

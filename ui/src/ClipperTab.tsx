@@ -110,7 +110,7 @@ export function ClipperTab({ entityId }: ClipperTabProps) {
       </div>
 
       <div className="clipper-tabpanel" role="tabpanel" id="clipper-panel-new" aria-labelledby="clipper-tab-new" hidden={view !== "new"}>
-        <ClipListEditor videoId={entityId} duration={duration} currentTime={connected ? player.currentTime : null} onSeek={connected ? player.seek : null} feedback={markFeedback} actionsEnd={submit.button} notes={submit.notes} />
+        <ClipListEditor videoId={entityId} duration={duration} currentTime={connected ? player.currentTime : null} onSeek={connected ? player.seek : null} feedback={markFeedback} actionsEnd={submit.button} rowExport={submit} notes={submit.notes} />
 
         <div className="clipper-small clipper-muted clipper-defaults-note">
           The default preset (Settings → Extensions → Clipper) is selected when this tab opens. Changes here apply to this job unless you save them to the preset.{" "}

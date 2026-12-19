@@ -88,8 +88,8 @@ public class TemplateTests
         var text = string.Join("\n", Vectors.Render.Select(c => c.Template));
         var missing = TemplateVariables.Names.Where(n => !text.Contains("{{" + n + "}}", StringComparison.Ordinal)).ToList();
         Assert.Empty(missing);
-        Assert.Equal(37, TemplateVariables.Names.Count);
-        Assert.Equal(37, TemplateVariables.Names.Distinct().Count());
+        Assert.Equal(38, TemplateVariables.Names.Count);
+        Assert.Equal(38, TemplateVariables.Names.Distinct().Count());
     }
 
     [Fact]

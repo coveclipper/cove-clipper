@@ -24,7 +24,11 @@ public sealed record DateParts(int Year, int Month, int Day, int Hour, int Minut
 public sealed record TemplateContext(
     string Source, string SourceExt, string SourceFolder, string Title, string NameBase, string Clip, int Index, int Total,
     double InSec, double OutSec, string Mode, string Codec, string Resolution,
-    string Ext, string Preset, string JobId, DateParts Date);
+    string Ext, string Preset, string JobId, DateParts Date)
+{
+    /// <summary>The clip's segment title, empty if none (<c>{{segment-title}}</c>).</summary>
+    public string SegmentTitle { get; init; } = "";
+}
 
 /// <summary>Template variables (master plan section 3.3). Port of ui/src/template/variables.ts.</summary>
 public static class TemplateVariables
@@ -34,7 +38,7 @@ public static class TemplateVariables
         "source", "sourceExt", "sourceFolder", "title", "name",
         "clip", "n", "nn", "nnn", "total",
         "in", "out", "inSec", "outSec", "duration",
-        "mode", "codec", "res",
+        "mode", "codec", "res", "segment-title",
         "y", "yy", "M", "MM", "MMM", "MMMM", "d", "dd", "H", "HH", "m", "mm", "s", "ss", "date", "time",
         "ext", "preset", "jobId",
     };
@@ -95,6 +99,7 @@ public static class TemplateVariables
             case "title": return TitleOrSource(ctx);
             case "name": return ctx.NameBase == "title" ? TitleOrSource(ctx) : ctx.Source;
             case "clip": return ctx.Clip;
+            case "segment-title": return ctx.SegmentTitle ?? "";
             case "n": return Pad(ctx.Index, 1);
             case "nn": return Pad(ctx.Index, 2);
             case "nnn": return Pad(ctx.Index, 3);

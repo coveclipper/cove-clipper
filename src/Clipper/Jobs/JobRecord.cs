@@ -171,7 +171,7 @@ public sealed class JobRecord
         {
             var clips = _entries.Select(e => new ClipView(
                 e.Clip.Index, e.Clip.Name, e.Clip.InSec, e.Clip.OutSec, e.State, e.State == ClipState.Done ? 1 : e.Progress,
-                e.Clip.RelativePath, e.Clip.Destination, e.Error)).ToList();
+                e.Clip.RelativePath, e.Clip.Destination, e.Error, e.Clip.SegmentTitle)).ToList();
             var options = _plan.Options;
             var lossless = options.Mode == ClipMode.Lossless;
             return new JobView(

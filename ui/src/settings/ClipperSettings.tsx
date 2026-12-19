@@ -22,6 +22,8 @@ import {
   type GlobalSettings,
   type Preset,
 } from "../presets/presets.ts";
+import { isSegmentTitleSource, SEGMENT_TITLE_CHOICES } from "../clips/segmentTitle.ts";
+import { VERSION } from "../version.ts";
 import { clearRecentFolders } from "../folders/recentFolders.ts";
 import { backupFileName, buildBackup, parseBackup, MAX_BACKUP_BYTES, type ParsedBackup } from "./backup.ts";
 import { applyLoadedSettings } from "./applySettings.ts";
@@ -32,7 +34,7 @@ type Load = { status: "loading" } | { status: "error"; message: string } | { sta
 type Save = { status: "idle" } | { status: "saving" } | { status: "saved" } | { status: "error"; errors: string[] };
 type Draft = Pick<LoadedSettings, "global" | "styles" | "presets" | "defaultPresetId">;
 
-const EMPTY: Draft = { global: { outputFolder: "", collisionPolicy: "addNumber", nameBase: "source", maxConcurrentJobs: 1, crfX264: null, crfX265: null, crfAv1: null, ffmpegPath: "" }, styles: [], presets: [], defaultPresetId: "" };
+const EMPTY: Draft = { global: { outputFolder: "", collisionPolicy: "addNumber", nameBase: "source", maxConcurrentJobs: 1, crfX264: null, crfX265: null, crfAv1: null, ffmpegPath: "", autoSegments: false, segmentTitleSource: "none" }, styles: [], presets: [], defaultPresetId: "" };
 
 const sameDraft = (a: Draft, b: Draft) =>
   a.presets.length === 0 || b.presets.length === 0
@@ -194,7 +196,7 @@ export function ClipperSettings() {
   return (
     <div className="clipper-settings">
       <p className="clipper-small clipper-secondary">
-        A preset is a saved set of output options. The default preset is selected on every video's Clipper tab; you can still pick another or change values there for one job.
+        Clipper v{VERSION}. A preset is a saved set of output options. The default preset is selected on every video's Clipper tab; you can still pick another or change values there for one job.
       </p>
 
       <section className="clipper-section" aria-label="Default preset">
@@ -209,6 +211,32 @@ export function ClipperSettings() {
             ))}
           </select>
         </div>
+      </section>
+
+      <section className="clipper-section" aria-label="Cove segments">
+        <div className="clipper-section-head">
+          <h3 className="clipper-subtitle">Cove segments</h3>
+        </div>
+        <label className="clipper-check-row">
+          <input type="checkbox" checked={draft.global.autoSegments} onChange={(e) => setGlobal({ autoSegments: e.target.checked })} />
+          Create a segment for every exported clip
+        </label>
+        <p className="clipper-small clipper-muted">
+          Same In and Out as the clip, tagged cove-clipper_segment. Off by default.
+        </p>
+        <div className="clipper-option-row">
+          <label className="clipper-option-label" htmlFor="clipper-segment-title">Blank title</label>
+          <select id="clipper-segment-title" className="clipper-input clipper-select" value={draft.global.segmentTitleSource}
+            onChange={(e) => isSegmentTitleSource(e.target.value) && setGlobal({ segmentTitleSource: e.target.value })}>
+            {SEGMENT_TITLE_CHOICES.map((c) => (
+              <option key={c.value} value={c.value}>{c.label}</option>
+            ))}
+          </select>
+        </div>
+        <p className="clipper-small clipper-muted">
+          A title typed in the "Segment title" box under a clip always wins; this is used when the box is blank. To put the title in file names, add
+          {" {{segment-title}} "}to the template (or pick the "With segment title" style). With "Clip filename", a blank box adds nothing to the file name.
+        </p>
       </section>
 
       <section className="clipper-section" aria-label="Presets">
@@ -257,7 +285,7 @@ export function ClipperSettings() {
           hint="Leave empty to use the default folder below" />
         <TemplateEditor value={editorValue} onChange={onEditor} styles={draft.styles} />
         <StyleManager styles={draft.styles} onStylesChange={(styles) => edit({ styles })} template={editorValue.template} onUse={(template) => onEditor({ template })} />
-        <PreviewPanel options={presetToOptions(selected, draft.global)} clips={[]} source={null} />
+        <PreviewPanel options={presetToOptions(selected, draft.global)} clips={[]} source={null} segmentTitleSource={draft.global.segmentTitleSource} />
       </section>
 
       <section className="clipper-section" aria-label="General settings">

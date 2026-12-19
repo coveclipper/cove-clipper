@@ -73,7 +73,7 @@ public class SettingsTests
 
     [Fact]
     public void Built_in_style_names_match_the_panel_presets() =>
-        Assert.Equal(new[] { "Flat", "Folder per video", "By date", "Folder per video and date", "Descriptive", "Custom" }, ClipperSettings.ReservedStyleNames);
+        Assert.Equal(new[] { "Flat", "Folder per video", "By date", "Folder per video and date", "Descriptive", "With segment title", "Custom" }, ClipperSettings.ReservedStyleNames);
 
     [Fact]
     public void Valid_custom_styles_pass_and_default_to_none()
@@ -216,5 +216,14 @@ public class SettingsTests
         Assert.Equal("lossless", s.Mode);
         Assert.Equal(CollisionPolicy.Overwrite, s.CollisionPolicy);
         Assert.Equal("title", s.NameBase);
+    }
+
+    [Fact]
+    public void Segments_are_off_by_default_and_the_title_source_is_checked()
+    {
+        Assert.False(ClipperSettings.Default.AutoSegments);
+        Assert.Equal("none", ClipperSettings.Default.SegmentTitleSource);
+        Assert.NotEmpty((ClipperSettings.Default with { SegmentTitleSource = "title" }).Validate());
+        Assert.NotEqual(ClipperSettings.Default, ClipperSettings.Default with { AutoSegments = true });
     }
 }

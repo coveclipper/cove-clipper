@@ -1,3 +1,4 @@
+import { dispatchClipList } from "../clips/clipStore.ts";
 import { useEffect, useState } from "@cove/runtime/react";
 import { FolderOpen } from "@cove/runtime/lucide-react";
 import {
@@ -143,6 +144,21 @@ export function JobCard({ job, cancelling, onCancel }: JobCardProps) {
           {active && (
             <button type="button" className="clipper-button" data-variant="danger" disabled={cancelling} onClick={() => onCancel(job.id)}>
               {cancelling ? "Canceling…" : "Cancel"}
+            </button>
+          )}
+          {!active && (
+            <button
+              type="button"
+              className="clipper-button"
+              title="Adds this job's clips to its video's draft list, to edit or export again."
+              onClick={() =>
+                dispatchClipList(job.videoId, {
+                  type: "load",
+                  clips: job.clips.map((c) => ({ name: c.name, segmentTitle: c.segmentTitle ?? "", in: c.inSec, out: c.outSec })),
+                })
+              }
+            >
+              Reuse clips
             </button>
           )}
           {job.outputFolder && <CopyButton text={job.outputFolder} label="Copy folder path" ariaLabel="Copy the output folder path" />}

@@ -14,6 +14,7 @@ import type { CodecKey } from "../capabilities/capabilities.ts";
 import type { CollisionPolicy } from "../template/resolve.ts";
 import type { NameBase } from "../template/variables.ts";
 import { DEFAULT_TEMPLATE } from "../template/presets.ts";
+import { isSegmentTitleSource, type SegmentTitleSource } from "../clips/segmentTitle.ts";
 
 export const MAX_PRESETS = 50;
 export const MAX_PRESET_NAME = 60;
@@ -45,6 +46,10 @@ export interface GlobalSettings {
   crfAv1: number | null;
   /** Full path to an ffmpeg program; "" = automatic. */
   ffmpegPath: string;
+  /** Create a Cove segment for every exported clip (off by default). */
+  autoSegments: boolean;
+  /** Title of a segment whose "Segment title" box is blank. */
+  segmentTitleSource: SegmentTitleSource;
 }
 
 export const DEFAULT_GLOBAL: GlobalSettings = {
@@ -56,6 +61,8 @@ export const DEFAULT_GLOBAL: GlobalSettings = {
   crfX265: null,
   crfAv1: null,
   ffmpegPath: "",
+  autoSegments: false,
+  segmentTitleSource: "none",
 };
 
 /** The three presets a fresh install starts with (ids and names match the server). */
@@ -131,6 +138,8 @@ export function normalizeGlobal(raw: unknown): GlobalSettings {
     crfX265: crfOrNull(r.crfX265),
     crfAv1: crfOrNull(r.crfAv1),
     ffmpegPath: str(r.ffmpegPath).trim(),
+    autoSegments: r.autoSegments === true,
+    segmentTitleSource: isSegmentTitleSource(r.segmentTitleSource) ? r.segmentTitleSource : "none",
   };
 }
 

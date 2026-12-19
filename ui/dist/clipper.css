@@ -101,7 +101,7 @@
 }
 .clipper-row-times {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: 0.5rem 1rem;
 }
 .clipper-row-index {
@@ -119,7 +119,7 @@
 }
 .clipper-time-field .clipper-input {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: calc(12ch + 1.5rem);
 }
 .clipper-time-label {
   width: 1.75rem;
@@ -847,4 +847,10 @@
   50% {
     opacity: 1;
   }
+}
+.clipper-check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
 }

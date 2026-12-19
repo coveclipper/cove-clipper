@@ -4,7 +4,7 @@ namespace Clipper;
 public static class ClipperIds
 {
     /// <summary>Must equal <c>id</c> in extension.json.</summary>
-    public const string ExtensionId = "com.coveclipper.clipper";
+    public const string ExtensionId = "community.clipper";
 
     /// <summary>Root of every Clipper API route.</summary>
     public const string ApiBase = "/api/ext/" + ExtensionId;

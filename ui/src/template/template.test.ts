@@ -42,16 +42,16 @@ test("vectors cover all three collision policies", () => {
   for (const p of ["addNumber", "skip", "overwrite"]) assert.ok(vectors.resolve.some((c: { policy: string; existing: string[] }) => c.policy === p && c.existing.length > 0), p);
 });
 
-test("variable list: 37 unique names that all resolve, unknown names do not", () => {
+test("variable list: 38 unique names that all resolve, unknown names do not", () => {
   const names = TEMPLATE_VARIABLES.map((v) => v.name);
   assert.equal(new Set(names).size, names.length);
-  assert.equal(names.length, 37);
+  assert.equal(names.length, 38);
   for (const n of names) assert.notEqual(variableValue(n, base), undefined, n);
   assert.equal(variableValue("nope", base), undefined);
 });
 
-test("built-in presets: five, Flat is the default, all valid and render safely", () => {
-  assert.deepEqual(TEMPLATE_PRESETS.map((p) => p.name), ["Flat", "Folder per video", "By date", "Folder per video and date", "Descriptive"]);
+test("built-in presets: six, Flat is the default, all valid and render safely", () => {
+  assert.deepEqual(TEMPLATE_PRESETS.map((p) => p.name), ["Flat", "Folder per video", "By date", "Folder per video and date", "Descriptive", "With segment title"]);
   assert.equal(DEFAULT_TEMPLATE, TEMPLATE_PRESETS[0].template);
   for (const p of TEMPLATE_PRESETS) {
     assert.deepEqual(validateTemplate(p.template), [], p.name);

@@ -10,7 +10,7 @@ import {
 } from "./jobs.ts";
 
 const row = (id: string, i: number | null, o: number | null, name = "", extra: Partial<ClipRow> = {}): ClipRow => ({
-  id, inText: i === null ? "" : String(i), outText: o === null ? "" : String(o), in: i, out: o, inInvalid: false, outInvalid: false, name, ...extra,
+  id, inText: i === null ? "" : String(i), outText: o === null ? "" : String(o), in: i, out: o, inInvalid: false, outInvalid: false, name, segmentTitle: "", ...extra,
 });
 const ok = { available: true, encoder: "x", reason: null };
 const caps = (over: Partial<Capabilities> = {}): Capabilities => ({

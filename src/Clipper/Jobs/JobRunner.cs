@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Clipper.Ffmpeg;
+using Clipper.Segments;
 
 namespace Clipper.Jobs;
 
@@ -30,9 +31,13 @@ public sealed class JobRunner(IClipEncoder encoder, JobRegistry registry, Func<D
 
     private readonly Func<DateTimeOffset> _now = clock ?? (() => DateTimeOffset.Now);
 
-    /// <summary>Runs the plan. The job's final state is on <paramref name="job"/>.</summary>
+    /// <summary>
+    /// Runs the plan. The job's final state is on <paramref name="job"/>. When <paramref name="segments"/> is given, each clip that
+    /// was exported successfully also gets a tag segment with the same In/Out on the video's timeline; a failure there is only a
+    /// job warning and never fails the clip.
+    /// </summary>
     /// <exception cref="OperationCanceledException">The job was canceled (state is already <see cref="JobState.Canceled"/>).</exception>
-    public async Task RunAsync(JobRecord job, JobPlan plan, IJobSink? sink, CancellationToken ct)
+    public async Task RunAsync(JobRecord job, JobPlan plan, IJobSink? sink, CancellationToken ct, IClipSegmentWriter? segments = null)
     {
         sink ??= NullJobSink.Instance;
         job.Start(_now());
@@ -58,6 +63,8 @@ public sealed class JobRunner(IClipEncoder encoder, JobRegistry registry, Func<D
                 sink.Progress(job.OverallProgress, Label(clip, plan.Clips.Count));
 
                 var (state, error) = await RunClipAsync(job, plan, clip, sink, run, ct);
+                if (state == ClipState.Done && segments is not null)
+                    await WriteSegmentAsync(job, plan, clip, segments, ct);
                 job.ClipFinished(clip.Index, state, error);
                 sink.ClipFinished(clip, state, error);
                 sink.Progress(job.OverallProgress, Label(clip, plan.Clips.Count));
@@ -148,6 +155,22 @@ public sealed class JobRunner(IClipEncoder encoder, JobRegistry registry, Func<D
     }
 
     private sealed class RunState { public bool GpuFailed; }
+
+    private static async Task WriteSegmentAsync(JobRecord job, JobPlan plan, PlannedClip clip, IClipSegmentWriter segments, CancellationToken ct)
+    {
+        try
+        {
+            await segments.WriteAsync(plan.VideoId, ClipSegments.For(new PlannedClipTimes(clip.InSec, clip.OutSec), clip.SegmentTitle), ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            job.AddWarning($"Clip {clip.Index} was exported, but its Cove segment could not be created: {e.Message}");
+        }
+    }
 
     private async Task<EncodeResult> EncodeOnceAsync(
         JobRecord job, JobPlan plan, PlannedClip clip, IJobSink sink, string partial, ExportOptions options, CancellationToken ct)

@@ -1,6 +1,7 @@
 using Clipper.Ffmpeg;
 using Clipper.Folders;
 using Clipper.Jobs;
+using Clipper.Segments;
 using Clipper.Settings;
 using Clipper.Sources;
 using Cove.Core.Auth;
@@ -35,6 +36,8 @@ public sealed class ClipperExtension : FullExtensionBase
         // Step 13: one shared settings service (reads the store on demand) and the concurrent-jobs limiter.
         services.AddSingleton(_ => new SettingsService(() => new CoveSettingsStorage(() => Store)));
         services.AddSingleton<ConcurrencyGate>();
+        // Tag segments for exported clips. Singleton: it opens its own scope per write (the job outlives the request).
+        services.AddSingleton<IClipSegmentWriter>(sp => new CoveClipSegmentWriter(sp.GetRequiredService<IExtensionServiceScopeFactory>()));
         services.AddScoped<ClipperJobService>();
     }
 
@@ -46,6 +49,7 @@ public sealed class ClipperExtension : FullExtensionBase
             // surface so they win over Cove's own `i` (file info) and `o` (favorite) on the video page while the tab is open.
             .AddKeyboardAction(
                 id: ClipperIds.MarkInAction,
+                order: 20,
                 label: "Mark clip In",
                 defaultBindings: new[] { "i" },
                 scopes: new[] { new UIKeyboardActionScope("local", EntityType: "video", Tab: "ext:" + ClipperIds.TabKey) },
@@ -53,11 +57,26 @@ public sealed class ClipperExtension : FullExtensionBase
                 group: "Clipper")
             .AddKeyboardAction(
                 id: ClipperIds.MarkOutAction,
+                order: 30,
                 label: "Mark clip Out",
                 defaultBindings: new[] { "o" },
                 scopes: new[] { new UIKeyboardActionScope("local", EntityType: "video", Tab: "ext:" + ClipperIds.TabKey) },
                 description: "Sets the Out point of the active clip to the player's current time.",
                 group: "Clipper")
+            .AddKeyboardAction(
+                id: "clipper.openTab", order: 10, label: "Open Clipper tab", defaultBindings: new[] { "q" },
+                scopes: new[] { new UIKeyboardActionScope("page", EntityType: "video") },
+                description: "Switches the video page to the Clipper tab.", group: "Clipper", handlerName: "openClipperTab")
+            .AddNudge("in.back4", "Nudge In back 4 frames", "t", 60).AddNudge("in.fwd4", "Nudge In forward 4 frames", "y", 61)
+            .AddNudge("out.back4", "Nudge Out back 4 frames", "5", 62).AddNudge("out.fwd4", "Nudge Out forward 4 frames", "6", 63)
+            .AddNudge("in.back", "Nudge In back 1 frame", ",", 50).AddNudge("in.fwd", "Nudge In forward 1 frame", ".", 51)
+            .AddNudge("out.back", "Nudge Out back 1 frame", ";", 52).AddNudge("out.fwd", "Nudge Out forward 1 frame", "'", 53)
+            .AddNudge("in.back1s", "Nudge In back 1 second", "[", 70).AddNudge("in.fwd1s", "Nudge In forward 1 second", "]", 71)
+            .AddNudge("out.back1s", "Nudge Out back 1 second", "-", 72).AddNudge("out.fwd1s", "Nudge Out forward 1 second", "=", 73)
+            .AddKeyboardAction(
+                id: "clipper.deleteLast", order: 40, label: "Delete last draft clip", defaultBindings: new[] { "/" },
+                scopes: new[] { new UIKeyboardActionScope("local", EntityType: "video", Tab: "ext:" + ClipperIds.TabKey) },
+                description: "Removes the last clip row in the Clipper tab (can be undone).", group: "Clipper")
             // Settings → Extensions → Clipper: defaults for output, save location and file names.
             .AddSettingsTab(
                 key: ClipperIds.SettingsTabKey,
@@ -127,6 +146,17 @@ public sealed class ClipperExtension : FullExtensionBase
             .RequireCovePermission(Permissions.JobsRun, Permissions.VideosRead)
             .RequireCoveEntityAccess("video", "videoId", Permissions.VideosRead);
 
+        // Segments without exporting. An explicit action, so it does not depend on the "create segments" setting.
+        endpoints.MapPost(
+                ClipperIds.ApiBase + "/videos/{videoId:int}/segments",
+                async (int videoId, [FromBody] SegmentsOnlyRequest body, [FromServices] IClipSegmentWriter writer,
+                    [FromServices] ClipperJobService jobs, CancellationToken ct) =>
+                    await jobs.SaveSegmentsAsync(videoId, body, writer, ct) is { } result
+                        ? Results.Ok(result)
+                        : Results.BadRequest(new { error = "No valid clips." }))
+            .RequireCovePermission(Permissions.SegmentsWrite, Permissions.VideosRead)
+            .RequireCoveEntityAccess("video", "videoId", Permissions.VideosRead);
+
         endpoints.MapGet(
                 ClipperIds.ApiBase + "/jobs",
                 async ([FromServices] ClipperJobService jobs, CancellationToken ct) => Results.Ok(await jobs.ListAsync(ct)))
@@ -184,4 +214,13 @@ public sealed class ClipperExtension : FullExtensionBase
                 ([FromBody] FolderCheckRequest request) => Results.Ok(OutputFolders.Check(request.Path, request.Create)))
             .RequireCovePermission(Permissions.JobsRun, Permissions.VideosRead);
     }
+}
+
+internal static class ClipperKeyboardActions
+{
+    public static UIManifestBuilder AddNudge(this UIManifestBuilder builder, string key, string label, string binding, int order) =>
+        builder.AddKeyboardAction(
+            id: "clipper.nudge." + key, order: order, label: label, defaultBindings: new[] { binding },
+            scopes: new[] { new UIKeyboardActionScope("local", EntityType: "video", Tab: "ext:" + ClipperIds.TabKey) },
+            description: label + " on the active clip.", group: "Clipper");
 }

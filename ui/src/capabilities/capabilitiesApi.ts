@@ -1,7 +1,7 @@
 import { extensionFetch } from "@cove/runtime/api";
 import type { Capabilities } from "./capabilities.ts";
 
-const API_BASE = "/api/ext/com.coveclipper.clipper";
+const API_BASE = "/api/ext/community.clipper";
 
 let cached: Promise<Capabilities> | null = null;
 

@@ -165,9 +165,15 @@ public static class TemplateEngine
     private static string Emit(List<Node> nodes, Func<string, string> value, Func<string, bool> isSet, Branch branch)
     {
         var sb = new StringBuilder();
-        foreach (var n in nodes)
+        for (var i = 0; i < nodes.Count; i++)
         {
-            if (n is TextNode t) sb.Append(t.Text);
+            var n = nodes[i];
+            if (n is TextNode t)
+            {
+                // A blank {{segment-title}} takes the separator typed just before it with it: "a_{{segment-title}}" gives "a", not "a_".
+                var blankTitleNext = i + 1 < nodes.Count && nodes[i + 1] is VarNode { Name: "segment-title" } next && value(next.Name).Length == 0;
+                sb.Append(blankTitleNext ? t.Text.TrimEnd('_', '-', ' ') : t.Text);
+            }
             else if (n is VarNode v) sb.Append(value(v.Name));
             else if (n is IfNode f)
             {

@@ -41,6 +41,8 @@ export function buildSettingsBody(s: Pick<LoadedSettings, "global" | "styles" | 
     crfX265: s.global.crfX265,
     crfAv1: s.global.crfAv1,
     ffmpegPath: s.global.ffmpegPath.trim(),
+    autoSegments: s.global.autoSegments,
+    segmentTitleSource: s.global.segmentTitleSource,
     customStyles: s.styles,
     defaultPresetId: s.defaultPresetId,
     presets: s.presets.map((p) => ({

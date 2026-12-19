@@ -1,632 +1,41 @@
+// src/openTab.ts
+function openClipperTab(root = document) {
+  const isClipper = (v) => v?.replace(/\s*\(\d+\)$/, "").trim() === "Clipper";
+  const tab = Array.from(root.querySelectorAll('[role="tab"]')).find(
+    (t) => [t.getAttribute("aria-label"), t.getAttribute("title"), ...Array.from(t.querySelectorAll("span"), (s) => s.textContent)].some(isClipper)
+  );
+  tab?.click();
+  return !!tab;
+}
+
 // src/ClipperTab.tsx
-import { useEffect as useEffect12, useState as useState11, useSyncExternalStore as useSyncExternalStore7 } from "@cove/runtime/react";
+import { useEffect as useEffect12, useState as useState12, useSyncExternalStore as useSyncExternalStore9 } from "@cove/runtime/react";
 
 // src/clips/ClipListEditor.tsx
 import { Plus } from "@cove/runtime/lucide-react";
-import { useEffect, useRef } from "@cove/runtime/react";
+import { useEffect as useEffect2, useRef, useState as useState2, useSyncExternalStore as useSyncExternalStore3 } from "@cove/runtime/react";
 
-// src/time/time.ts
-var MS_PER_SECOND = 1e3;
-function toMs(seconds) {
-  return Math.round(seconds * MS_PER_SECOND);
-}
-var pad = (n, width = 2) => String(n).padStart(width, "0");
-function formatTime(seconds, options = {}) {
-  const total = Number.isFinite(seconds) && seconds > 0 ? toMs(seconds) : 0;
-  const ms = total % 1e3;
-  const s = Math.floor(total / 1e3) % 60;
-  const m = Math.floor(total / 6e4) % 60;
-  const h = Math.floor(total / 36e5);
-  const base = `${pad(h)}:${pad(m)}:${pad(s)}`;
-  return ms > 0 || options.ms === "always" ? `${base}.${pad(ms, 3)}` : base;
-}
-function formatTimeForFilename(seconds) {
-  const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(toMs(seconds) / 1e3) : 0;
-  const s = total % 60;
-  const m = Math.floor(total / 60) % 60;
-  const h = Math.floor(total / 3600);
-  return `${pad(h)}h${pad(m)}m${pad(s)}s`;
-}
-var TIME_PATTERN = /^(\d+)(?::(\d{2}))?(?::(\d{2}))?(?:[.,](\d{1,3}))?$/;
-function parseTime(input) {
-  if (typeof input !== "string") return null;
-  const match = TIME_PATTERN.exec(input.trim());
-  if (!match) return null;
-  const [, first, second, third, fraction2] = match;
-  let hours = 0;
-  let minutes = 0;
-  let secs;
-  if (third !== void 0) {
-    hours = Number(first);
-    minutes = Number(second);
-    secs = Number(third);
-  } else if (second !== void 0) {
-    minutes = Number(first);
-    secs = Number(second);
-  } else {
-    secs = Number(first);
-  }
-  if (second !== void 0 && secs > 59) return null;
-  if (third !== void 0 && minutes > 59) return null;
-  const ms = fraction2 !== void 0 ? Number(fraction2.padEnd(3, "0")) : 0;
-  const totalMs = ((hours * 60 + minutes) * 60 + secs) * 1e3 + ms;
-  return Number.isSafeInteger(totalMs) ? totalMs / 1e3 : null;
-}
+// src/options/useOptions.ts
+import { useEffect, useState, useSyncExternalStore } from "@cove/runtime/react";
 
-// src/clips/clipList.ts
-var emptyRow = (id) => ({
-  id,
-  inText: "",
-  outText: "",
-  in: null,
-  out: null,
-  inInvalid: false,
-  outInvalid: false,
-  name: ""
-});
-function createClipList() {
-  return { rows: [emptyRow("r1")], activeRowId: null, nextId: 2 };
-}
-var textKey = (f) => f === "in" ? "inText" : "outText";
-var invalidKey = (f) => f === "in" ? "inInvalid" : "outInvalid";
-function updateRow(state, id, fn) {
-  let found = false;
-  const rows = state.rows.map((r) => {
-    if (r.id !== id) return r;
-    found = true;
-    return fn(r);
-  });
-  return found ? { ...state, rows, activeRowId: id } : state;
-}
-function clipListReducer(state, action) {
-  switch (action.type) {
-    case "add": {
-      const id = `r${state.nextId}`;
-      return { rows: [...state.rows, emptyRow(id)], activeRowId: id, nextId: state.nextId + 1 };
-    }
-    case "remove": {
-      if (!state.rows.some((r) => r.id === action.id)) return state;
-      const rows = state.rows.filter((r) => r.id !== action.id);
-      if (rows.length === 0) {
-        const id = `r${state.nextId}`;
-        return { rows: [emptyRow(id)], activeRowId: null, nextId: state.nextId + 1 };
-      }
-      return { ...state, rows, activeRowId: state.activeRowId === action.id ? null : state.activeRowId };
-    }
-    case "editText":
-      return updateRow(state, action.id, (r) => ({ ...r, [textKey(action.field)]: action.text }));
-    case "commit":
-      return updateRow(state, action.id, (r) => {
-        const text = r[textKey(action.field)].trim();
-        if (text === "") return { ...r, [action.field]: null, [textKey(action.field)]: "", [invalidKey(action.field)]: false };
-        const seconds = parseTime(text);
-        if (seconds === null) return { ...r, [action.field]: null, [invalidKey(action.field)]: true };
-        return { ...r, [action.field]: seconds, [textKey(action.field)]: formatTime(seconds), [invalidKey(action.field)]: false };
-      });
-    case "setTime": {
-      if (!Number.isFinite(action.seconds) || action.seconds < 0) return state;
-      const seconds = Math.round(action.seconds * 1e3) / 1e3;
-      return updateRow(state, action.id, (r) => ({
-        ...r,
-        [action.field]: seconds,
-        [textKey(action.field)]: formatTime(seconds),
-        [invalidKey(action.field)]: false
-      }));
-    }
-    case "setName":
-      return updateRow(state, action.id, (r) => ({ ...r, name: action.name }));
-    case "focus":
-      return state.rows.some((r) => r.id === action.id) && state.activeRowId !== action.id ? { ...state, activeRowId: action.id } : state;
+// src/capabilities/capabilitiesApi.ts
+import { extensionFetch } from "@cove/runtime/api";
+var API_BASE = "/api/ext/community.clipper";
+var cached = null;
+function loadCapabilities(refresh = false) {
+  if (!cached || refresh) {
+    const p = (async () => {
+      const res = await extensionFetch(`${API_BASE}/capabilities${refresh ? "?refresh=true" : ""}`);
+      if (!res.ok) throw new Error(`Could not check ffmpeg capabilities (HTTP ${res.status}).`);
+      return await res.json();
+    })();
+    p.catch(() => {
+      if (cached === p) cached = null;
+    });
+    cached = p;
   }
+  return cached;
 }
-var FORMAT_HINT = "Use hh:mm:ss or hh:mm:ss.mmm";
-var MIN_CLIP_SECONDS = 0.1;
-var DURATION_TOLERANCE = 0.5;
-function fieldError(field, invalid, value, videoDuration) {
-  if (invalid) return FORMAT_HINT;
-  if (value === null) return null;
-  if (field === "in" && videoDuration > 0 && toMs2(value) >= toMs2(videoDuration)) return `Starts after the end of the video (${formatTime(videoDuration)})`;
-  return null;
-}
-var toMs2 = (s) => Math.round(s * 1e3);
-function effectiveOut(out, videoDuration) {
-  return videoDuration > 0 && out > videoDuration + DURATION_TOLERANCE ? videoDuration : out;
-}
-function validateRow(row, videoDuration) {
-  const inError = fieldError("in", row.inInvalid, row.in, videoDuration);
-  const outError = fieldError("out", row.outInvalid, row.out, videoDuration);
-  const bothSet = row.in !== null && row.out !== null;
-  const cut = bothSet && !inError && !outError ? effectiveOut(row.out, videoDuration) : null;
-  let rangeError = null;
-  if (bothSet && row.out <= row.in) rangeError = "Out must be after In";
-  else if (bothSet && !inError && cut !== null && cut - row.in < MIN_CLIP_SECONDS - 1e-9) {
-    rangeError = `The clip must be at least ${MIN_CLIP_SECONDS} seconds long`;
-  }
-  const warning = cut !== null && row.out !== null && cut < row.out && !rangeError ? `Out is past the end of the video, so the clip will end at ${formatTime(videoDuration)}.` : null;
-  const duration = bothSet && cut !== null && !inError && !outError && !rangeError ? Math.round((cut - row.in) * 1e3) / 1e3 : null;
-  let status;
-  if (inError || outError || rangeError) status = "invalid";
-  else if (row.in !== null && row.out !== null) status = "valid";
-  else if (row.in === null && row.out === null && !row.inText.trim() && !row.outText.trim() && !row.name.trim()) status = "empty";
-  else status = "incomplete";
-  return { status, inError, outError, rangeError, warning, duration };
-}
-function validRows(state, videoDuration) {
-  return state.rows.filter((r) => validateRow(r, videoDuration).status === "valid");
-}
-function sortByTime(clips) {
-  return clips.map((clip, index) => ({ clip, index })).sort((a, b) => a.clip.in - b.clip.in || a.clip.out - b.clip.out || a.index - b.index).map((x) => x.clip);
-}
-
-// src/clips/ClipRowEditor.tsx
-import { Crosshair, Trash2 } from "@cove/runtime/lucide-react";
-import { jsx, jsxs } from "@cove/runtime/react-jsx-runtime";
-function ClipRowEditor({ row, index, validation, dispatch, currentTime, active, onSeek, flash }) {
-  const label = `Clip ${index + 1}`;
-  const timeField = (field, title) => {
-    const text = field === "in" ? row.inText : row.outText;
-    const value = field === "in" ? row.in : row.out;
-    const error = field === "in" ? validation.inError : validation.outError;
-    const bad = !!error || !!validation.rangeError;
-    const inputId = `clipper-${row.id}-${field}`;
-    return /* @__PURE__ */ jsxs("div", { className: "clipper-time-field", children: [
-      /* @__PURE__ */ jsx("label", { htmlFor: inputId, className: "clipper-time-label", children: title }),
-      /* @__PURE__ */ jsx(
-        "input",
-        {
-          id: inputId,
-          type: "text",
-          inputMode: "decimal",
-          autoComplete: "off",
-          spellCheck: false,
-          placeholder: "hh:mm:ss",
-          value: text,
-          "aria-invalid": bad || void 0,
-          "data-flash": flash && flash.field === field ? flash.seq % 2 === 0 ? "a" : "b" : void 0,
-          "aria-label": `${label} ${title} time`,
-          className: "clipper-input clipper-mono",
-          onFocus: () => dispatch({ type: "focus", id: row.id }),
-          onChange: (e) => dispatch({ type: "editText", id: row.id, field, text: e.target.value }),
-          onBlur: () => dispatch({ type: "commit", id: row.id, field }),
-          onKeyDown: (e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }
-        }
-      ),
-      /* @__PURE__ */ jsx(
-        "button",
-        {
-          type: "button",
-          className: "clipper-text-button",
-          disabled: !onSeek || value === null,
-          title: !onSeek ? "Player not ready" : value === null ? `Set ${title} first` : `Jump the player to ${title} (${formatTime(value)})`,
-          "aria-label": `Jump the player to ${label} ${title}`,
-          onClick: () => onSeek && value !== null && onSeek(value),
-          children: "Go"
-        }
-      ),
-      /* @__PURE__ */ jsx(
-        "button",
-        {
-          type: "button",
-          className: "clipper-icon-button",
-          disabled: currentTime === null,
-          title: currentTime === null ? "Player not ready" : `Set ${title} to the current time (${formatTime(currentTime)})`,
-          "aria-label": `Set ${label} ${title} to the current time`,
-          onClick: () => currentTime !== null && dispatch({ type: "setTime", id: row.id, field, seconds: currentTime }),
-          children: /* @__PURE__ */ jsx(Crosshair, { className: "clipper-icon", "aria-hidden": "true" })
-        }
-      )
-    ] });
-  };
-  const errors = [validation.inError && `In: ${validation.inError}`, validation.outError && `Out: ${validation.outError}`, validation.rangeError].filter(
-    Boolean
-  );
-  const warning = validation.warning;
-  return /* @__PURE__ */ jsxs(
-    "li",
-    {
-      className: "clipper-row",
-      "data-active": active,
-      "aria-label": label,
-      children: [
-        /* @__PURE__ */ jsxs("div", { className: "clipper-row-head", children: [
-          /* @__PURE__ */ jsxs("span", { className: "clipper-row-index", "aria-hidden": "true", children: [
-            "#",
-            index + 1
-          ] }),
-          /* @__PURE__ */ jsxs("span", { className: "clipper-length clipper-mono", title: "Clip length", children: [
-            "Length ",
-            validation.duration !== null ? formatTime(validation.duration) : "--:--:--"
-          ] }),
-          /* @__PURE__ */ jsx(
-            "button",
-            {
-              type: "button",
-              className: "clipper-icon-button",
-              "data-variant": "danger",
-              title: "Delete clip",
-              "aria-label": `Delete ${label}`,
-              onClick: () => dispatch({ type: "remove", id: row.id }),
-              children: /* @__PURE__ */ jsx(Trash2, { className: "clipper-icon", "aria-hidden": "true" })
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxs("div", { className: "clipper-row-times", children: [
-          timeField("in", "In"),
-          timeField("out", "Out")
-        ] }),
-        /* @__PURE__ */ jsx(
-          "input",
-          {
-            type: "text",
-            placeholder: "Clip name (optional)",
-            "aria-label": `${label} name`,
-            value: row.name,
-            maxLength: 200,
-            className: "clipper-input",
-            onFocus: () => dispatch({ type: "focus", id: row.id }),
-            onChange: (e) => dispatch({ type: "setName", id: row.id, name: e.target.value })
-          }
-        ),
-        errors.length > 0 && /* @__PURE__ */ jsx("ul", { className: "clipper-errors", role: "alert", children: errors.map((m) => /* @__PURE__ */ jsx("li", { children: m }, m)) }),
-        warning && /* @__PURE__ */ jsx("p", { className: "clipper-small clipper-warning", role: "status", children: warning })
-      ]
-    }
-  );
-}
-
-// src/clips/useClipList.ts
-import { useCallback, useSyncExternalStore } from "@cove/runtime/react";
-
-// src/clips/drafts.ts
-var DRAFT_KEY = "clipper:drafts:v1";
-var MAX_DRAFT_VIDEOS = 30;
-var MAX_DRAFT_ROWS = 200;
-var MAX_TEXT = 40;
-var MAX_NAME = 200;
-var MAX_SECONDS = 10 * 365 * 24 * 3600;
-var MAX_STORED_CHARS = 1e6;
-var rowIsEmpty = (r) => r.name === "" && r.in === null && r.out === null && r.inText.trim() === "" && r.outText.trim() === "";
-function isEmptyDraft(state) {
-  return state.rows.every(rowIsEmpty);
-}
-var goodSeconds = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_SECONDS ? Math.round(v * 1e3) / 1e3 : null;
-var goodText = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
-function toStoredRow(r) {
-  return { n: r.name, i: r.in, o: r.out, it: r.in === null ? r.inText : "", ot: r.out === null ? r.outText : "" };
-}
-function rowsFromStored(value) {
-  if (!value || typeof value !== "object") return null;
-  const rows = value.rows;
-  if (!Array.isArray(rows)) return null;
-  const out = [];
-  for (const raw of rows.slice(0, MAX_DRAFT_ROWS)) {
-    if (!raw || typeof raw !== "object") continue;
-    const s = raw;
-    const inSec = goodSeconds(s.i);
-    const outSec = goodSeconds(s.o);
-    const row = {
-      id: `r${out.length + 1}`,
-      in: inSec,
-      out: outSec,
-      inText: inSec !== null ? formatTime(inSec) : goodText(s.it, MAX_TEXT),
-      outText: outSec !== null ? formatTime(outSec) : goodText(s.ot, MAX_TEXT),
-      inInvalid: false,
-      outInvalid: false,
-      name: goodText(s.n, MAX_NAME)
-    };
-    out.push(row);
-  }
-  if (out.length === 0) return null;
-  const state = { rows: out, activeRowId: null, nextId: out.length + 1 };
-  return isEmptyDraft(state) ? null : state;
-}
-function readAll(storage2) {
-  if (!storage2) return {};
-  try {
-    const text = storage2.getItem(DRAFT_KEY);
-    if (!text || text.length > MAX_STORED_CHARS) return {};
-    const data = JSON.parse(text);
-    if (!data || typeof data !== "object" || Array.isArray(data)) return {};
-    const result = {};
-    for (const [k, v] of Object.entries(data)) {
-      if (/^\d{1,12}$/.test(k) && v && typeof v === "object" && Array.isArray(v.rows)) {
-        const t = v.t;
-        result[k] = { t: typeof t === "number" && Number.isFinite(t) ? t : 0, rows: v.rows };
-      }
-    }
-    return result;
-  } catch {
-    return {};
-  }
-}
-function loadDraft(storage2, videoId) {
-  return rowsFromStored(readAll(storage2)[String(videoId)]);
-}
-function saveDraft(storage2, videoId, state, now = Date.now()) {
-  if (!storage2) return;
-  try {
-    const all = readAll(storage2);
-    const key2 = String(videoId);
-    if (isEmptyDraft(state)) delete all[key2];
-    else all[key2] = { t: now, rows: state.rows.slice(0, MAX_DRAFT_ROWS).map(toStoredRow) };
-    const keys = Object.keys(all).sort((a, b) => all[b].t - all[a].t).slice(0, MAX_DRAFT_VIDEOS);
-    const kept = {};
-    for (const k of keys) kept[k] = all[k];
-    if (keys.length === 0) storage2.removeItem(DRAFT_KEY);
-    else storage2.setItem(DRAFT_KEY, JSON.stringify(kept));
-  } catch {
-  }
-}
-function browserStorage() {
-  try {
-    const s = globalThis.localStorage;
-    return s ?? null;
-  } catch {
-    return null;
-  }
-}
-
-// src/clips/hotkeys.ts
-var isComplete = (row) => row.in !== null && row.out !== null;
-function markPoint(state, field, seconds) {
-  if (!Number.isFinite(seconds) || seconds < 0) return null;
-  const active = state.activeRowId !== null ? state.rows.find((r) => r.id === state.activeRowId) : void 0;
-  let target = active ?? state.rows.find((r) => !isComplete(r));
-  let next = state;
-  let added = false;
-  if (target === void 0) {
-    if (field === "in") added = true;
-    else target = state.rows[state.rows.length - 1];
-  } else if (field === "in" && isComplete(target)) {
-    added = true;
-  }
-  if (added) {
-    next = clipListReducer(next, { type: "add" });
-    target = next.rows.find((r) => r.id === next.activeRowId);
-  }
-  if (target === void 0) return null;
-  next = clipListReducer(next, { type: "setTime", id: target.id, field, seconds });
-  if (next === state) return null;
-  const rowNumber = next.rows.findIndex((r) => r.id === target.id) + 1;
-  const name = field === "in" ? "In" : "Out";
-  return {
-    state: next,
-    rowId: target.id,
-    rowNumber,
-    field,
-    added,
-    message: `Set ${name} of Clip ${rowNumber} to ${formatTime(seconds)}${added ? " (new clip)" : ""}`
-  };
-}
-
-// src/clips/clipStore.ts
-var lists = /* @__PURE__ */ new Map();
-var listeners = /* @__PURE__ */ new Set();
-var SAVE_DELAY_MS = 300;
-var storage;
-var dirty = /* @__PURE__ */ new Set();
-var timer = null;
-var currentStorage = () => storage === void 0 ? storage = browserStorage() : storage;
-function flushDrafts() {
-  if (timer !== null) {
-    clearTimeout(timer);
-    timer = null;
-  }
-  const ids = [...dirty];
-  dirty.clear();
-  for (const id of ids) {
-    const state = lists.get(id);
-    if (state) saveDraft(currentStorage(), id, state);
-  }
-}
-function scheduleSave(videoId) {
-  dirty.add(videoId);
-  if (timer === null) timer = setTimeout(flushDrafts, SAVE_DELAY_MS);
-}
-if (typeof addEventListener === "function") {
-  addEventListener("pagehide", flushDrafts);
-  if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flushDrafts());
-}
-function getClipList(videoId) {
-  let state = lists.get(videoId);
-  if (!state) {
-    state = loadDraft(currentStorage(), videoId) ?? createClipList();
-    lists.set(videoId, state);
-  }
-  return state;
-}
-function dispatchClipList(videoId, action) {
-  const prev = getClipList(videoId);
-  const next = clipListReducer(prev, action);
-  if (next === prev) return;
-  lists.set(videoId, next);
-  scheduleSave(videoId);
-  for (const l of [...listeners]) l();
-}
-function markClipPoint(videoId, field, seconds) {
-  const result = markPoint(getClipList(videoId), field, seconds);
-  if (!result) return null;
-  lists.set(videoId, result.state);
-  scheduleSave(videoId);
-  for (const l of [...listeners]) l();
-  return result;
-}
-function subscribeClipLists(listener) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-// src/clips/useClipList.ts
-function useClipList(videoId) {
-  const getSnapshot2 = useCallback(() => getClipList(videoId), [videoId]);
-  const state = useSyncExternalStore(subscribeClipLists, getSnapshot2, getSnapshot2);
-  const dispatch = useCallback((action) => dispatchClipList(videoId, action), [videoId]);
-  return [state, dispatch];
-}
-
-// src/clips/ClipListEditor.tsx
-import { jsx as jsx2, jsxs as jsxs2 } from "@cove/runtime/react-jsx-runtime";
-function ClipListEditor({ videoId, duration, currentTime, onSeek, feedback, actionsEnd, notes }) {
-  const [state, dispatch] = useClipList(videoId);
-  const validations = state.rows.map((r) => validateRow(r, duration));
-  const validCount = validations.filter((v) => v.status === "valid").length;
-  const listRef = useRef(null);
-  const rowCount = useRef(state.rows.length);
-  useEffect(() => {
-    const grew = state.rows.length > rowCount.current;
-    rowCount.current = state.rows.length;
-    if (!grew) return;
-    const last = listRef.current?.lastElementChild;
-    if (last && typeof last.scrollIntoView === "function") {
-      const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      last.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
-    }
-  }, [state.rows.length]);
-  return /* @__PURE__ */ jsxs2("section", { className: "clipper-section", "aria-label": "Clips", children: [
-    /* @__PURE__ */ jsxs2("div", { className: "clipper-section-head", children: [
-      /* @__PURE__ */ jsx2("h3", { className: "clipper-subtitle", children: "Clips" }),
-      /* @__PURE__ */ jsxs2("span", { className: "clipper-small clipper-secondary", children: [
-        validCount,
-        " of ",
-        state.rows.length,
-        " ready"
-      ] })
-    ] }),
-    /* @__PURE__ */ jsxs2("p", { className: "clipper-small clipper-muted", children: [
-      "Press ",
-      /* @__PURE__ */ jsx2("kbd", { className: "clipper-kbd", children: "I" }),
-      " to mark In and ",
-      /* @__PURE__ */ jsx2("kbd", { className: "clipper-kbd", children: "O" }),
-      " to mark Out at the player's current time (change the keys in Settings \u2192 Keyboard shortcuts)."
-    ] }),
-    /* @__PURE__ */ jsx2("p", { className: "clipper-small clipper-secondary clipper-mark-status", role: "status", "aria-live": "polite", children: feedback?.message ?? "" }),
-    /* @__PURE__ */ jsx2("ol", { className: "clipper-list", ref: listRef, children: state.rows.map((row, i) => /* @__PURE__ */ jsx2(
-      ClipRowEditor,
-      {
-        row,
-        index: i,
-        validation: validations[i],
-        dispatch,
-        currentTime,
-        onSeek,
-        active: state.activeRowId === row.id,
-        flash: feedback && feedback.rowId === row.id ? { field: feedback.field, seq: feedback.seq } : null
-      },
-      row.id
-    )) }),
-    /* @__PURE__ */ jsxs2("div", { className: "clipper-add-row", children: [
-      /* @__PURE__ */ jsxs2("button", { type: "button", className: "clipper-button", onClick: () => dispatch({ type: "add" }), children: [
-        /* @__PURE__ */ jsx2(Plus, { className: "clipper-icon-sm", "aria-hidden": "true" }),
-        "Add clip"
-      ] }),
-      actionsEnd
-    ] }),
-    notes
-  ] });
-}
-
-// src/clips/useMarkHotkeys.ts
-import { useCallback as useCallback2, useEffect as useEffect2, useMemo, useRef as useRef2, useState } from "@cove/runtime/react";
-import { useKeySequence } from "@cove/runtime/components";
-
-// src/player/playerBridge.ts
-var BRIDGE_SURFACE = "detail";
-var EMPTY_SNAPSHOT = Object.freeze({
-  videoId: null,
-  currentTime: 0,
-  duration: 0,
-  playing: false,
-  seek: null
-});
-var finiteOrZero = (n) => Number.isFinite(n) && n > 0 ? n : 0;
-var snapshot = EMPTY_SNAPSHOT;
-var listeners2 = /* @__PURE__ */ new Set();
-var videoListeners = /* @__PURE__ */ new Set();
-var sources = /* @__PURE__ */ new Map();
-function setSnapshot(next) {
-  const prev = snapshot;
-  if (prev.videoId === next.videoId && prev.currentTime === next.currentTime && prev.duration === next.duration && prev.playing === next.playing && prev.seek === next.seek) {
-    return;
-  }
-  snapshot = next;
-  for (const l of [...listeners2]) l();
-  if (prev.videoId !== next.videoId) {
-    for (const l of [...videoListeners]) l(next.videoId);
-  }
-}
-function publish(ctx) {
-  if (ctx.surface !== BRIDGE_SURFACE || !Number.isInteger(ctx.hostId) || ctx.hostId <= 0) return;
-  setSnapshot({
-    videoId: ctx.hostId,
-    currentTime: finiteOrZero(ctx.currentTime),
-    duration: finiteOrZero(ctx.duration),
-    playing: !!ctx.playing,
-    seek: typeof ctx.seek === "function" ? ctx.seek : null
-  });
-}
-function release(videoId) {
-  if (snapshot.videoId === videoId) setSnapshot(EMPTY_SNAPSHOT);
-}
-function getSnapshot() {
-  return snapshot;
-}
-function subscribe(listener) {
-  listeners2.add(listener);
-  return () => listeners2.delete(listener);
-}
-function setSource(source) {
-  sources.set(source.videoId, source);
-  for (const l of [...listeners2]) l();
-}
-function getSource(videoId) {
-  return sources.get(videoId) ?? null;
-}
-
-// src/clips/useMarkHotkeys.ts
-var EXTENSION_ID = "com.coveclipper.clipper";
-var MARK_IN_ACTION = `extension:${EXTENSION_ID}:clipper.markIn`;
-var MARK_OUT_ACTION = `extension:${EXTENSION_ID}:clipper.markOut`;
-var FEEDBACK_MS = 2500;
-function useMarkHotkeys(videoId, enabled) {
-  const [feedback, setFeedback] = useState(null);
-  const seq = useRef2(0);
-  const timer2 = useRef2(null);
-  useEffect2(() => () => {
-    if (timer2.current) clearTimeout(timer2.current);
-  }, []);
-  const show = useCallback2((fb) => {
-    seq.current += 1;
-    setFeedback({ ...fb, seq: seq.current });
-    if (timer2.current) clearTimeout(timer2.current);
-    timer2.current = setTimeout(() => setFeedback(null), FEEDBACK_MS);
-  }, []);
-  const mark = useCallback2(
-    (field) => {
-      const player = getSnapshot();
-      if (player.videoId !== videoId) {
-        show({ rowId: "", field, message: "The player is not ready yet. Start the video, then try again." });
-        return;
-      }
-      const result = markClipPoint(videoId, field, player.currentTime);
-      if (result) show({ rowId: result.rowId, field, message: result.message });
-    },
-    [videoId, show]
-  );
-  const bindings = useMemo(
-    () => [
-      { id: MARK_IN_ACTION, keys: "i", surface: "local", action: () => mark("in") },
-      { id: MARK_OUT_ACTION, keys: "o", surface: "local", action: () => mark("out") }
-    ],
-    [mark]
-  );
-  useKeySequence(bindings, enabled);
-  return feedback;
-}
-
-// src/options/OutputOptions.tsx
-import { Info } from "@cove/runtime/lucide-react";
 
 // src/capabilities/capabilities.ts
 function codecAvailability(caps, codec) {
@@ -657,7 +66,8 @@ var TEMPLATE_PRESETS = [
   { name: "Folder per video", template: "{{name}}/{{name}}_{{nn}}_{{in}}-{{out}}" },
   { name: "By date", template: "{{y}}/{{y}}-{{MM}}-{{dd}}/{{name}}_{{nn}}" },
   { name: "Folder per video and date", template: "{{name}}/{{date}}/{{#if clip}}{{clip}}{{else}}clip_{{nn}}{{/if}}" },
-  { name: "Descriptive", template: "{{#if clip}}{{clip}}{{else}}{{name}}_{{nn}}{{/if}}_{{codec}}_{{res}}" }
+  { name: "Descriptive", template: "{{#if clip}}{{clip}}{{else}}{{name}}_{{nn}}{{/if}}_{{codec}}_{{res}}" },
+  { name: "With segment title", template: "{{name}}_{{in}}-{{out}}_{{segment-title}}" }
 ];
 var DEFAULT_TEMPLATE = TEMPLATE_PRESETS[0].template;
 
@@ -842,37 +252,15 @@ function codecReasons(caps) {
   };
 }
 
-// src/options/useOptions.ts
-import { useEffect as useEffect3, useState as useState2, useSyncExternalStore as useSyncExternalStore2 } from "@cove/runtime/react";
-
-// src/capabilities/capabilitiesApi.ts
-import { extensionFetch } from "@cove/runtime/api";
-var API_BASE = "/api/ext/com.coveclipper.clipper";
-var cached = null;
-function loadCapabilities(refresh = false) {
-  if (!cached || refresh) {
-    const p = (async () => {
-      const res = await extensionFetch(`${API_BASE}/capabilities${refresh ? "?refresh=true" : ""}`);
-      if (!res.ok) throw new Error(`Could not check ffmpeg capabilities (HTTP ${res.status}).`);
-      return await res.json();
-    })();
-    p.catch(() => {
-      if (cached === p) cached = null;
-    });
-    cached = p;
-  }
-  return cached;
-}
-
 // src/options/optionsStore.ts
 var current = DEFAULT_OPTIONS;
 var touched = false;
-var listeners3 = /* @__PURE__ */ new Set();
+var listeners = /* @__PURE__ */ new Set();
 function getOptions() {
   return current;
 }
 function emit() {
-  for (const l of [...listeners3]) l();
+  for (const l of [...listeners]) l();
 }
 function setOptions(patch) {
   const next = updateOptions(current, patch);
@@ -891,8 +279,56 @@ function seedOptions(defaults, force = false) {
   return true;
 }
 function subscribeOptions(listener) {
-  listeners3.add(listener);
-  return () => listeners3.delete(listener);
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+// src/time/time.ts
+var MS_PER_SECOND = 1e3;
+function toMs(seconds) {
+  return Math.round(seconds * MS_PER_SECOND);
+}
+var pad = (n, width = 2) => String(n).padStart(width, "0");
+function formatTime(seconds, options = {}) {
+  const total = Number.isFinite(seconds) && seconds > 0 ? toMs(seconds) : 0;
+  const ms = total % 1e3;
+  const s = Math.floor(total / 1e3) % 60;
+  const m = Math.floor(total / 6e4) % 60;
+  const h = Math.floor(total / 36e5);
+  const base = `${pad(h)}:${pad(m)}:${pad(s)}`;
+  return ms > 0 || options.ms === "always" ? `${base}.${pad(ms, 3)}` : base;
+}
+function formatTimeForFilename(seconds) {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(toMs(seconds) / 1e3) : 0;
+  const s = total % 60;
+  const m = Math.floor(total / 60) % 60;
+  const h = Math.floor(total / 3600);
+  return `${pad(h)}h${pad(m)}m${pad(s)}s`;
+}
+var TIME_PATTERN = /^(\d+)(?::(\d{2}))?(?::(\d{2}))?(?:[.,](\d{1,3}))?$/;
+function parseTime(input) {
+  if (typeof input !== "string") return null;
+  const match = TIME_PATTERN.exec(input.trim());
+  if (!match) return null;
+  const [, first, second, third, fraction2] = match;
+  let hours = 0;
+  let minutes = 0;
+  let secs;
+  if (third !== void 0) {
+    hours = Number(first);
+    minutes = Number(second);
+    secs = Number(third);
+  } else if (second !== void 0) {
+    minutes = Number(first);
+    secs = Number(second);
+  } else {
+    secs = Number(first);
+  }
+  if (second !== void 0 && secs > 59) return null;
+  if (third !== void 0 && minutes > 59) return null;
+  const ms = fraction2 !== void 0 ? Number(fraction2.padEnd(3, "0")) : 0;
+  const totalMs = ((hours * 60 + minutes) * 60 + secs) * 1e3 + ms;
+  return Number.isSafeInteger(totalMs) ? totalMs / 1e3 : null;
 }
 
 // src/template/variables.ts
@@ -909,6 +345,7 @@ var TEMPLATE_VARIABLES = [
   { name: "n", group: "Clip", description: "Clip number (1, 2, ...)" },
   { name: "nn", group: "Clip", description: "Clip number, 2 digits" },
   { name: "nnn", group: "Clip", description: "Clip number, 3 digits" },
+  { name: "segment-title", group: "Clip", description: "Segment title (a blank one also drops the _ or - before it)" },
   { name: "total", group: "Clip", description: "Number of clips in the job" },
   { name: "in", group: "Times", description: "In point, like 00h01m05s" },
   { name: "out", group: "Times", description: "Out point, like 00h02m10s" },
@@ -976,6 +413,8 @@ function variableValue(name, ctx) {
       return ctx.nameBase === "title" ? titleOrSource(ctx) : ctx.source;
     case "clip":
       return ctx.clip;
+    case "segment-title":
+      return ctx.segmentTitle ?? "";
     case "n":
       return pad2(ctx.index, 1);
     case "nn":
@@ -1127,9 +566,12 @@ function unknownVariables(nodes, out) {
 }
 function emit2(nodes, value, isSet, branch) {
   let out = "";
-  for (const n of nodes) {
-    if (n.kind === "text") out += n.text;
-    else if (n.kind === "var") out += value(n.name);
+  for (const [i, n] of nodes.entries()) {
+    if (n.kind === "text") {
+      const next = nodes[i + 1];
+      const blankTitleNext = next?.kind === "var" && next.name === "segment-title" && value(next.name) === "";
+      out += blankTitleNext ? n.text.replace(/[_\- ]+$/, "") : n.text;
+    } else if (n.kind === "var") out += value(n.name);
     else {
       const take = branch === "then" ? true : branch === "else" ? false : isSet(n.name);
       out += emit2(take ? n.then : n.otherwise, value, isSet, branch);
@@ -1247,30 +689,30 @@ function matchStyle(template, styles) {
 
 // src/options/stylesStore.ts
 var current2 = [];
-var listeners4 = /* @__PURE__ */ new Set();
+var listeners2 = /* @__PURE__ */ new Set();
 function getStyles() {
   return current2;
 }
 function setStyles(styles) {
   if (sameStyles(current2, styles)) return;
   current2 = styles;
-  for (const l of [...listeners4]) l();
+  for (const l of [...listeners2]) l();
 }
 function subscribeStyles(listener) {
-  listeners4.add(listener);
-  return () => listeners4.delete(listener);
+  listeners2.add(listener);
+  return () => listeners2.delete(listener);
 }
 
 // src/options/useOptions.ts
 function useOptions() {
-  return useSyncExternalStore2(subscribeOptions, getOptions, getOptions);
+  return useSyncExternalStore(subscribeOptions, getOptions, getOptions);
 }
 function useStyles() {
-  return useSyncExternalStore2(subscribeStyles, getStyles, getStyles);
+  return useSyncExternalStore(subscribeStyles, getStyles, getStyles);
 }
 function useCapabilities() {
-  const [state, setState] = useState2({ status: "loading", caps: null });
-  useEffect3(() => {
+  const [state, setState] = useState({ status: "loading", caps: null });
+  useEffect(() => {
     let alive = true;
     loadCapabilities().then(
       (caps) => alive && setState({ status: "ready", caps }),
@@ -1283,7 +725,989 @@ function useCapabilities() {
   return state;
 }
 
+// src/clips/segmentTitle.ts
+var SEGMENT_TITLE_CHOICES = [
+  { value: "none", label: "No title" },
+  { value: "filename", label: "Clip filename" },
+  { value: "clipName", label: "Clip name" }
+];
+function isSegmentTitleSource(v) {
+  return SEGMENT_TITLE_CHOICES.some((c) => c.value === v);
+}
+function templateSegmentTitle(typed, clipName, source) {
+  const title = typed.trim();
+  return title !== "" ? title : source === "clipName" ? clipName.trim() : "";
+}
+function usesSegmentTitle(template) {
+  return /\{\{\s*(#if\s+)?segment-title\s*\}\}/.test(template);
+}
+function segmentTitlePlaceholder(autoSegments, source) {
+  if (source === "clipName") return "Segment title (blank: clip name)";
+  if (source === "filename" && autoSegments) return "Segment title (blank: clip filename)";
+  return "Segment title (optional)";
+}
+
+// src/presets/presets.ts
+var MAX_PRESETS = 50;
+var MAX_PRESET_NAME = 60;
+var MIN_CONCURRENT_JOBS = 1;
+var MAX_CONCURRENT_JOBS = 4;
+var DEFAULT_GLOBAL = {
+  outputFolder: "",
+  collisionPolicy: "addNumber",
+  nameBase: "source",
+  maxConcurrentJobs: 1,
+  crfX264: null,
+  crfX265: null,
+  crfAv1: null,
+  ffmpegPath: "",
+  autoSegments: false,
+  segmentTitleSource: "none"
+};
+var BUILT_IN_PRESETS = [
+  { id: "builtin-quick", name: "Quick share: x264 480p", mode: "reencode", codec: "x264", resolution: "480p", crf: null, outputFolder: "", template: DEFAULT_TEMPLATE },
+  { id: "builtin-archive", name: "Archive: x265 1080p", mode: "reencode", codec: "x265", resolution: "1080p", crf: null, outputFolder: "", template: DEFAULT_TEMPLATE },
+  { id: "builtin-lossless", name: "Lossless cut", mode: "lossless", codec: "x264", resolution: "source", crf: null, outputFolder: "", template: DEFAULT_TEMPLATE }
+];
+var BUILT_IN_CRF = { x264: 23, x265: 28, av1: 35 };
+function defaultCrfFor(codec, global) {
+  switch (codec) {
+    case "x264":
+      return global.crfX264 ?? BUILT_IN_CRF.x264;
+    case "x265":
+    case "x265gpu":
+      return global.crfX265 ?? BUILT_IN_CRF.x265;
+    case "av1":
+      return global.crfAv1 ?? BUILT_IN_CRF.av1;
+  }
+}
+function resetPresets() {
+  return { presets: BUILT_IN_PRESETS.map((p) => ({ ...p })), defaultPresetId: BUILT_IN_PRESETS[0].id };
+}
+var str = (v, fallback = "") => typeof v === "string" ? v : fallback;
+var crfOrNull = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 63 ? v : null;
+function normalizePreset(raw) {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw;
+  const id = str(r.id).trim();
+  const name = str(r.name).trim();
+  if (id === "" || name === "") return null;
+  return {
+    id,
+    name,
+    mode: r.mode === "lossless" ? "lossless" : "reencode",
+    codec: isCodecKey(r.codec) ? r.codec : "x264",
+    resolution: isResolutionKey(r.resolution) ? r.resolution : "480p",
+    crf: crfOrNull(r.crf),
+    outputFolder: str(r.outputFolder).trim(),
+    template: str(r.template, DEFAULT_TEMPLATE)
+  };
+}
+function normalizePresets(raw) {
+  const list = Array.isArray(raw) ? raw.map(normalizePreset).filter((p) => p !== null) : [];
+  const seen = /* @__PURE__ */ new Set();
+  const unique2 = list.filter((p) => !seen.has(p.id) && (seen.add(p.id), true));
+  return unique2.length > 0 ? unique2 : BUILT_IN_PRESETS.map((p) => ({ ...p }));
+}
+function pickDefaultId(presets, saved) {
+  return typeof saved === "string" && presets.some((p) => p.id === saved) ? saved : presets[0].id;
+}
+function normalizeGlobal(raw) {
+  const r = typeof raw === "object" && raw !== null ? raw : {};
+  const jobs = r.maxConcurrentJobs;
+  return {
+    outputFolder: str(r.outputFolder).trim(),
+    collisionPolicy: isCollisionPolicy(r.collisionPolicy) ? r.collisionPolicy : DEFAULT_GLOBAL.collisionPolicy,
+    nameBase: isNameBase(r.nameBase) ? r.nameBase : DEFAULT_GLOBAL.nameBase,
+    maxConcurrentJobs: typeof jobs === "number" && Number.isInteger(jobs) && jobs >= MIN_CONCURRENT_JOBS && jobs <= MAX_CONCURRENT_JOBS ? jobs : 1,
+    crfX264: crfOrNull(r.crfX264),
+    crfX265: crfOrNull(r.crfX265),
+    crfAv1: crfOrNull(r.crfAv1),
+    ffmpegPath: str(r.ffmpegPath).trim(),
+    autoSegments: r.autoSegments === true,
+    segmentTitleSource: isSegmentTitleSource(r.segmentTitleSource) ? r.segmentTitleSource : "none"
+  };
+}
+function presetToOptions(preset, global) {
+  return {
+    mode: preset.mode,
+    codec: preset.codec,
+    resolution: preset.resolution,
+    crf: preset.crf,
+    outputFolder: preset.outputFolder.trim() !== "" ? preset.outputFolder.trim() : global.outputFolder,
+    template: preset.template,
+    collisionPolicy: global.collisionPolicy,
+    nameBase: global.nameBase
+  };
+}
+function presetDiffers(options, preset, global) {
+  const base = presetToOptions(preset, global);
+  return options.mode !== base.mode || options.codec !== base.codec || options.resolution !== base.resolution || options.crf !== base.crf || options.outputFolder.trim() !== base.outputFolder || options.template !== base.template;
+}
+function presetWithOptions(preset, options, global) {
+  const folder = options.outputFolder.trim();
+  return {
+    ...preset,
+    mode: options.mode,
+    codec: options.codec,
+    resolution: options.resolution,
+    crf: options.crf,
+    outputFolder: folder === global.outputFolder ? "" : folder,
+    template: options.template
+  };
+}
+function splitPatch(patch) {
+  const { collisionPolicy, nameBase, ...rest } = patch;
+  const global = {};
+  if (collisionPolicy !== void 0) global.collisionPolicy = collisionPolicy;
+  if (nameBase !== void 0) global.nameBase = nameBase;
+  return { preset: rest, global };
+}
+function newPresetId(presets) {
+  const taken = new Set(presets.map((p) => p.id));
+  for (let n = presets.length + 1; ; n++) if (!taken.has(`preset-${n}`)) return `preset-${n}`;
+}
+function uniqueName(base, presets) {
+  const taken = new Set(presets.map((p) => p.name.trim().toLowerCase()));
+  const root = base.trim().slice(0, MAX_PRESET_NAME - 4) || "Preset";
+  if (!taken.has(root.toLowerCase())) return root;
+  for (let n = 2; ; n++) {
+    const candidate = `${root} (${n})`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}
+function addPreset(presets) {
+  const added = { ...BUILT_IN_PRESETS[0], id: newPresetId(presets), name: uniqueName("New preset", presets) };
+  return { presets: [...presets, added], added };
+}
+function duplicatePreset(presets, id) {
+  const index = presets.findIndex((p) => p.id === id);
+  if (index < 0) return null;
+  const source = presets[index];
+  const added = { ...source, id: newPresetId(presets), name: uniqueName(`${source.name} copy`, presets) };
+  const next = [...presets];
+  next.splice(index + 1, 0, added);
+  return { presets: next, added };
+}
+function removePreset(presets, id, defaultId) {
+  if (presets.length <= 1 || !presets.some((p) => p.id === id)) return null;
+  const next = presets.filter((p) => p.id !== id);
+  return { presets: next, defaultId: defaultId === id ? next[0].id : defaultId };
+}
+function replacePreset(presets, updated) {
+  return presets.map((p) => p.id === updated.id ? updated : p);
+}
+function presetNameProblem(name, presets, id) {
+  const trimmed = name.trim();
+  if (trimmed === "") return "Give the preset a name.";
+  if (trimmed.length > MAX_PRESET_NAME) return `The name can have at most ${MAX_PRESET_NAME} characters.`;
+  if (presets.some((p) => p.id !== id && p.name.trim().toLowerCase() === trimmed.toLowerCase())) return "Another preset already has this name.";
+  return null;
+}
+
+// src/presets/presetsStore.ts
+var INITIAL = { loaded: false, presets: [], defaultId: "", global: DEFAULT_GLOBAL, activeId: "" };
+var current3 = INITIAL;
+var listeners3 = /* @__PURE__ */ new Set();
+function getPresetState() {
+  return current3;
+}
+function setPresetState(next) {
+  const merged = { ...current3, ...next };
+  if (Object.keys(merged).every((k) => merged[k] === current3[k])) return;
+  current3 = merged;
+  for (const l of [...listeners3]) l();
+}
+function subscribePresets(listener) {
+  listeners3.add(listener);
+  return () => listeners3.delete(listener);
+}
+function activePreset(state = current3) {
+  return state.presets.find((p) => p.id === state.activeId) ?? null;
+}
+
+// src/clips/clipList.ts
+var emptyRow = (id) => ({
+  id,
+  inText: "",
+  outText: "",
+  in: null,
+  out: null,
+  inInvalid: false,
+  outInvalid: false,
+  name: "",
+  segmentTitle: ""
+});
+function createClipList() {
+  return { rows: [emptyRow("r1")], activeRowId: null, nextId: 2 };
+}
+var textKey = (f) => f === "in" ? "inText" : "outText";
+var invalidKey = (f) => f === "in" ? "inInvalid" : "outInvalid";
+function updateRow(state, id, fn) {
+  let found = false;
+  const rows = state.rows.map((r) => {
+    if (r.id !== id) return r;
+    found = true;
+    return fn(r);
+  });
+  return found ? { ...state, rows, activeRowId: id } : state;
+}
+function clipListReducer(state, action) {
+  switch (action.type) {
+    case "load": {
+      const rows = state.rows.filter((r) => r.in !== null || r.out !== null || r.name || r.segmentTitle);
+      let nextId = state.nextId;
+      for (const c of action.clips) {
+        if (rows.some((r) => r.in === c.in && r.out === c.out && r.segmentTitle === c.segmentTitle)) continue;
+        rows.push({
+          ...emptyRow(`r${nextId++}`),
+          name: c.name,
+          segmentTitle: c.segmentTitle,
+          in: c.in,
+          out: c.out,
+          inText: formatTime(c.in),
+          outText: formatTime(c.out)
+        });
+      }
+      return rows.length ? { rows, activeRowId: null, nextId } : state;
+    }
+    case "clear": {
+      const id = `r${state.nextId}`;
+      return { rows: [emptyRow(id)], activeRowId: null, nextId: state.nextId + 1 };
+    }
+    case "restore":
+      return action.rows.length > 0 ? { ...state, rows: action.rows, activeRowId: null } : state;
+    case "add": {
+      const id = `r${state.nextId}`;
+      return { rows: [...state.rows, emptyRow(id)], activeRowId: id, nextId: state.nextId + 1 };
+    }
+    case "remove": {
+      if (!state.rows.some((r) => r.id === action.id)) return state;
+      const rows = state.rows.filter((r) => r.id !== action.id);
+      if (rows.length === 0) {
+        const id = `r${state.nextId}`;
+        return { rows: [emptyRow(id)], activeRowId: null, nextId: state.nextId + 1 };
+      }
+      return { ...state, rows, activeRowId: state.activeRowId === action.id ? null : state.activeRowId };
+    }
+    case "editText":
+      return updateRow(state, action.id, (r) => ({ ...r, [textKey(action.field)]: action.text }));
+    case "commit":
+      return updateRow(state, action.id, (r) => {
+        const text = r[textKey(action.field)].trim();
+        if (text === "") return { ...r, [action.field]: null, [textKey(action.field)]: "", [invalidKey(action.field)]: false };
+        const seconds = parseTime(text);
+        if (seconds === null) return { ...r, [action.field]: null, [invalidKey(action.field)]: true };
+        return { ...r, [action.field]: seconds, [textKey(action.field)]: formatTime(seconds), [invalidKey(action.field)]: false };
+      });
+    case "setTime": {
+      if (!Number.isFinite(action.seconds) || action.seconds < 0) return state;
+      const seconds = Math.round(action.seconds * 1e3) / 1e3;
+      return updateRow(state, action.id, (r) => ({
+        ...r,
+        [action.field]: seconds,
+        [textKey(action.field)]: formatTime(seconds),
+        [invalidKey(action.field)]: false
+      }));
+    }
+    case "setName":
+      return updateRow(state, action.id, (r) => ({ ...r, name: action.name }));
+    case "setSegmentTitle":
+      return updateRow(state, action.id, (r) => ({ ...r, segmentTitle: action.title }));
+    case "focus":
+      return state.rows.some((r) => r.id === action.id) && state.activeRowId !== action.id ? { ...state, activeRowId: action.id } : state;
+  }
+}
+var FORMAT_HINT = "Use hh:mm:ss or hh:mm:ss.mmm";
+var MIN_CLIP_SECONDS = 0.1;
+var DURATION_TOLERANCE = 0.5;
+function fieldError(field, invalid, value, videoDuration) {
+  if (invalid) return FORMAT_HINT;
+  if (value === null) return null;
+  if (field === "in" && videoDuration > 0 && toMs2(value) >= toMs2(videoDuration)) return `Starts after the end of the video (${formatTime(videoDuration)})`;
+  return null;
+}
+var toMs2 = (s) => Math.round(s * 1e3);
+function effectiveOut(out, videoDuration) {
+  return videoDuration > 0 && out > videoDuration + DURATION_TOLERANCE ? videoDuration : out;
+}
+function validateRow(row, videoDuration) {
+  const inError = fieldError("in", row.inInvalid, row.in, videoDuration);
+  const outError = fieldError("out", row.outInvalid, row.out, videoDuration);
+  const bothSet = row.in !== null && row.out !== null;
+  const cut = bothSet && !inError && !outError ? effectiveOut(row.out, videoDuration) : null;
+  let rangeError = null;
+  if (bothSet && row.out <= row.in) rangeError = "Out must be after In";
+  else if (bothSet && !inError && cut !== null && cut - row.in < MIN_CLIP_SECONDS - 1e-9) {
+    rangeError = `The clip must be at least ${MIN_CLIP_SECONDS} seconds long`;
+  }
+  const warning = cut !== null && row.out !== null && cut < row.out && !rangeError ? `Out is past the end of the video, so the clip will end at ${formatTime(videoDuration)}.` : null;
+  const duration = bothSet && cut !== null && !inError && !outError && !rangeError ? Math.round((cut - row.in) * 1e3) / 1e3 : null;
+  let status;
+  if (inError || outError || rangeError) status = "invalid";
+  else if (row.in !== null && row.out !== null) status = "valid";
+  else if (row.in === null && row.out === null && !row.inText.trim() && !row.outText.trim() && !row.name.trim() && !row.segmentTitle.trim()) status = "empty";
+  else status = "incomplete";
+  return { status, inError, outError, rangeError, warning, duration };
+}
+function validRows(state, videoDuration) {
+  return state.rows.filter((r) => validateRow(r, videoDuration).status === "valid");
+}
+function sortByTime(clips) {
+  return clips.map((clip, index) => ({ clip, index })).sort((a, b) => a.clip.in - b.clip.in || a.clip.out - b.clip.out || a.index - b.index).map((x) => x.clip);
+}
+
+// src/clips/drafts.ts
+var DRAFT_KEY = "clipper:drafts:v1";
+var MAX_DRAFT_VIDEOS = 30;
+var MAX_DRAFT_ROWS = 200;
+var MAX_TEXT = 40;
+var MAX_NAME = 200;
+var MAX_SECONDS = 10 * 365 * 24 * 3600;
+var MAX_STORED_CHARS = 1e6;
+var rowIsEmpty = (r) => r.name === "" && r.segmentTitle === "" && r.in === null && r.out === null && r.inText.trim() === "" && r.outText.trim() === "";
+function isEmptyDraft(state) {
+  return state.rows.every(rowIsEmpty);
+}
+var goodSeconds = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_SECONDS ? Math.round(v * 1e3) / 1e3 : null;
+var goodText = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+function toStoredRow(r) {
+  return { n: r.name, ...r.segmentTitle ? { s: r.segmentTitle } : {}, i: r.in, o: r.out, it: r.in === null ? r.inText : "", ot: r.out === null ? r.outText : "" };
+}
+function rowsFromStored(value) {
+  if (!value || typeof value !== "object") return null;
+  const rows = value.rows;
+  if (!Array.isArray(rows)) return null;
+  const out = [];
+  for (const raw of rows.slice(0, MAX_DRAFT_ROWS)) {
+    if (!raw || typeof raw !== "object") continue;
+    const s = raw;
+    const inSec = goodSeconds(s.i);
+    const outSec = goodSeconds(s.o);
+    const row = {
+      id: `r${out.length + 1}`,
+      in: inSec,
+      out: outSec,
+      inText: inSec !== null ? formatTime(inSec) : goodText(s.it, MAX_TEXT),
+      outText: outSec !== null ? formatTime(outSec) : goodText(s.ot, MAX_TEXT),
+      inInvalid: false,
+      outInvalid: false,
+      name: goodText(s.n, MAX_NAME),
+      segmentTitle: goodText(s.s, MAX_NAME)
+    };
+    out.push(row);
+  }
+  if (out.length === 0) return null;
+  const state = { rows: out, activeRowId: null, nextId: out.length + 1 };
+  return isEmptyDraft(state) ? null : state;
+}
+function readAll(storage2) {
+  if (!storage2) return {};
+  try {
+    const text = storage2.getItem(DRAFT_KEY);
+    if (!text || text.length > MAX_STORED_CHARS) return {};
+    const data = JSON.parse(text);
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+    const result = {};
+    for (const [k, v] of Object.entries(data)) {
+      if (/^\d{1,12}$/.test(k) && v && typeof v === "object" && Array.isArray(v.rows)) {
+        const t = v.t;
+        result[k] = { t: typeof t === "number" && Number.isFinite(t) ? t : 0, rows: v.rows };
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+function loadDraft(storage2, videoId) {
+  return rowsFromStored(readAll(storage2)[String(videoId)]);
+}
+function saveDraft(storage2, videoId, state, now = Date.now()) {
+  if (!storage2) return;
+  try {
+    const all = readAll(storage2);
+    const key2 = String(videoId);
+    if (isEmptyDraft(state)) delete all[key2];
+    else all[key2] = { t: now, rows: state.rows.slice(0, MAX_DRAFT_ROWS).map(toStoredRow) };
+    const keys = Object.keys(all).sort((a, b) => all[b].t - all[a].t).slice(0, MAX_DRAFT_VIDEOS);
+    const kept = {};
+    for (const k of keys) kept[k] = all[k];
+    if (keys.length === 0) storage2.removeItem(DRAFT_KEY);
+    else storage2.setItem(DRAFT_KEY, JSON.stringify(kept));
+  } catch {
+  }
+}
+function browserStorage() {
+  try {
+    const s = globalThis.localStorage;
+    return s ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// src/clips/hotkeys.ts
+var isComplete = (row) => row.in !== null && row.out !== null;
+function markPoint(state, field, seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  const active = state.activeRowId !== null ? state.rows.find((r) => r.id === state.activeRowId) : void 0;
+  let target = active ?? state.rows.find((r) => !isComplete(r));
+  let next = state;
+  let added = false;
+  if (target === void 0) {
+    if (field === "in") added = true;
+    else target = state.rows[state.rows.length - 1];
+  } else if (field === "in" && isComplete(target)) {
+    added = true;
+  }
+  if (added) {
+    next = clipListReducer(next, { type: "add" });
+    target = next.rows.find((r) => r.id === next.activeRowId);
+  }
+  if (target === void 0) return null;
+  next = clipListReducer(next, { type: "setTime", id: target.id, field, seconds });
+  if (next === state) return null;
+  const rowNumber = next.rows.findIndex((r) => r.id === target.id) + 1;
+  const name = field === "in" ? "In" : "Out";
+  return {
+    state: next,
+    rowId: target.id,
+    rowNumber,
+    field,
+    added,
+    message: `Set ${name} of Clip ${rowNumber} to ${formatTime(seconds)}${added ? " (new clip)" : ""}`
+  };
+}
+
+// src/clips/clipStore.ts
+var lists = /* @__PURE__ */ new Map();
+var listeners4 = /* @__PURE__ */ new Set();
+var SAVE_DELAY_MS = 300;
+var storage;
+var dirty = /* @__PURE__ */ new Set();
+var timer = null;
+var currentStorage = () => storage === void 0 ? storage = browserStorage() : storage;
+function flushDrafts() {
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  const ids = [...dirty];
+  dirty.clear();
+  for (const id of ids) {
+    const state = lists.get(id);
+    if (state) saveDraft(currentStorage(), id, state);
+  }
+}
+function scheduleSave(videoId) {
+  dirty.add(videoId);
+  if (timer === null) timer = setTimeout(flushDrafts, SAVE_DELAY_MS);
+}
+if (typeof addEventListener === "function") {
+  addEventListener("pagehide", flushDrafts);
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flushDrafts());
+}
+function getClipList(videoId) {
+  let state = lists.get(videoId);
+  if (!state) {
+    state = loadDraft(currentStorage(), videoId) ?? createClipList();
+    lists.set(videoId, state);
+  }
+  return state;
+}
+function dispatchClipList(videoId, action) {
+  const prev = getClipList(videoId);
+  const next = clipListReducer(prev, action);
+  if (next === prev) return;
+  lists.set(videoId, next);
+  scheduleSave(videoId);
+  for (const l of [...listeners4]) l();
+}
+function markClipPoint(videoId, field, seconds) {
+  const result = markPoint(getClipList(videoId), field, seconds);
+  if (!result) return null;
+  lists.set(videoId, result.state);
+  scheduleSave(videoId);
+  for (const l of [...listeners4]) l();
+  return result;
+}
+var removals = /* @__PURE__ */ new Map();
+function removeLastClip(videoId) {
+  const before = getClipList(videoId).rows;
+  const last = before[before.length - 1];
+  if (before.length === 1 && last.in === null && last.out === null && !last.name && !last.segmentTitle) return null;
+  removals.set(videoId, { before, after: [] });
+  dispatchClipList(videoId, { type: "remove", id: last.id });
+  removals.set(videoId, { before, after: getClipList(videoId).rows });
+  return before.length;
+}
+function removalUndo(videoId) {
+  const r = removals.get(videoId);
+  return r && r.after === getClipList(videoId).rows ? r.before : null;
+}
+function subscribeClipLists(listener) {
+  listeners4.add(listener);
+  return () => listeners4.delete(listener);
+}
+
+// src/clips/segmentsApi.ts
+import { extensionFetch as extensionFetch2 } from "@cove/runtime/api";
+function segmentsToClips(json) {
+  const found = /* @__PURE__ */ new Map();
+  for (const s of Array.isArray(json) ? json : []) {
+    const start = s?.startSec, end = s?.endSec;
+    if (typeof start !== "number" || typeof end !== "number" || !(end > start)) continue;
+    const title = typeof s.title === "string" ? s.title.slice(0, 200) : "";
+    if (!found.get(`${start}:${end}`)?.segmentTitle) found.set(`${start}:${end}`, { name: "", segmentTitle: title, in: start, out: end });
+  }
+  return [...found.values()].sort((a, b) => a.in - b.in || a.out - b.out);
+}
+async function loadVideoSegments(videoId) {
+  const res = await extensionFetch2(`/api/videos/${videoId}/segments`);
+  if (!res.ok) throw new Error(`Could not load segments (HTTP ${res.status}).`);
+  return segmentsToClips(await res.json());
+}
+async function saveSegmentsOnly(videoId, clips) {
+  const res = await extensionFetch2(`/api/ext/community.clipper/videos/${videoId}/segments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clips })
+  });
+  if (!res.ok) throw new Error(res.status === 403 ? "You don't have permission to write segments." : `Could not save segments (HTTP ${res.status}).`);
+  const r = await res.json();
+  return `${r.created} segment(s) saved, ${r.skipped} already there.`;
+}
+
+// src/clips/ClipRowEditor.tsx
+import { Crosshair, Trash2 } from "@cove/runtime/lucide-react";
+import { jsx, jsxs } from "@cove/runtime/react-jsx-runtime";
+function ClipRowEditor({ row, index, validation, dispatch, currentTime, active, onSeek, flash, segmentTitleHint, looping, onLoop, onExport, exportBlockers = [], exportStatus }) {
+  const label = `Clip ${index + 1}`;
+  const timeField = (field, title) => {
+    const text = field === "in" ? row.inText : row.outText;
+    const value = field === "in" ? row.in : row.out;
+    const error = field === "in" ? validation.inError : validation.outError;
+    const bad = !!error || !!validation.rangeError;
+    const inputId = `clipper-${row.id}-${field}`;
+    return /* @__PURE__ */ jsxs("div", { className: "clipper-time-field", children: [
+      /* @__PURE__ */ jsx("label", { htmlFor: inputId, className: "clipper-time-label", children: title }),
+      /* @__PURE__ */ jsx(
+        "input",
+        {
+          id: inputId,
+          type: "text",
+          inputMode: "decimal",
+          autoComplete: "off",
+          spellCheck: false,
+          placeholder: "hh:mm:ss",
+          value: text,
+          "aria-invalid": bad || void 0,
+          "data-flash": flash && flash.field === field ? flash.seq % 2 === 0 ? "a" : "b" : void 0,
+          "aria-label": `${label} ${title} time`,
+          className: "clipper-input clipper-mono",
+          onFocus: () => dispatch({ type: "focus", id: row.id }),
+          onChange: (e) => dispatch({ type: "editText", id: row.id, field, text: e.target.value }),
+          onBlur: () => dispatch({ type: "commit", id: row.id, field }),
+          onKeyDown: (e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }
+        }
+      ),
+      /* @__PURE__ */ jsx(
+        "button",
+        {
+          type: "button",
+          className: "clipper-text-button",
+          disabled: !onSeek || value === null,
+          title: !onSeek ? "Player not ready" : value === null ? `Set ${title} first` : `Jump the player to ${title} (${formatTime(value)})`,
+          "aria-label": `Jump the player to ${label} ${title}`,
+          onClick: () => onSeek && value !== null && onSeek(value),
+          children: "Go"
+        }
+      ),
+      /* @__PURE__ */ jsx(
+        "button",
+        {
+          type: "button",
+          className: "clipper-icon-button",
+          disabled: currentTime === null,
+          title: currentTime === null ? "Player not ready" : `Set ${title} to the current time (${formatTime(currentTime)})`,
+          "aria-label": `Set ${label} ${title} to the current time`,
+          onClick: () => currentTime !== null && dispatch({ type: "setTime", id: row.id, field, seconds: currentTime }),
+          children: /* @__PURE__ */ jsx(Crosshair, { className: "clipper-icon", "aria-hidden": "true" })
+        }
+      )
+    ] });
+  };
+  const errors = [validation.inError && `In: ${validation.inError}`, validation.outError && `Out: ${validation.outError}`, validation.rangeError].filter(
+    Boolean
+  );
+  const warning = validation.warning;
+  return /* @__PURE__ */ jsxs(
+    "li",
+    {
+      className: "clipper-row",
+      "data-active": active,
+      "aria-label": label,
+      children: [
+        /* @__PURE__ */ jsxs("div", { className: "clipper-row-head", children: [
+          /* @__PURE__ */ jsxs("span", { className: "clipper-row-index", "aria-hidden": "true", children: [
+            "#",
+            index + 1
+          ] }),
+          onExport && /* @__PURE__ */ jsx(
+            "button",
+            {
+              type: "button",
+              className: "clipper-button",
+              "aria-label": `Export ${label}`,
+              disabled: exportBlockers.length > 0,
+              title: exportBlockers.join(" ") || "Export only this clip. The draft list stays as it is.",
+              onClick: onExport,
+              children: "Export clip"
+            }
+          ),
+          exportStatus && /* @__PURE__ */ jsx("span", { className: "clipper-small clipper-secondary", role: "status", children: exportStatus }),
+          /* @__PURE__ */ jsxs("span", { className: "clipper-length clipper-mono", title: "Clip length", children: [
+            "Length ",
+            validation.duration !== null ? formatTime(validation.duration) : "--:--:--"
+          ] }),
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              type: "button",
+              className: "clipper-icon-button",
+              "data-variant": "danger",
+              title: "Delete clip",
+              "aria-label": `Delete ${label}`,
+              onClick: () => dispatch({ type: "remove", id: row.id }),
+              children: /* @__PURE__ */ jsx(Trash2, { className: "clipper-icon", "aria-hidden": "true" })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxs("div", { className: "clipper-row-times", children: [
+          timeField("in", "In"),
+          timeField("out", "Out")
+        ] }),
+        /* @__PURE__ */ jsx(
+          "input",
+          {
+            type: "text",
+            placeholder: "Clip name (optional)",
+            "aria-label": `${label} name`,
+            value: row.name,
+            maxLength: 200,
+            className: "clipper-input",
+            onFocus: () => dispatch({ type: "focus", id: row.id }),
+            onChange: (e) => dispatch({ type: "setName", id: row.id, name: e.target.value })
+          }
+        ),
+        onLoop && row.in !== null && row.out !== null && row.out > row.in && /* @__PURE__ */ jsx("button", { type: "button", className: "clipper-link clipper-small", "aria-pressed": looping, onClick: onLoop, children: looping ? "Stop loop" : "Loop preview" }),
+        segmentTitleHint && /* @__PURE__ */ jsx(
+          "input",
+          {
+            type: "text",
+            placeholder: segmentTitleHint,
+            "aria-label": `${label} segment title`,
+            value: row.segmentTitle,
+            maxLength: 200,
+            className: "clipper-input",
+            onFocus: () => dispatch({ type: "focus", id: row.id }),
+            onChange: (e) => dispatch({ type: "setSegmentTitle", id: row.id, title: e.target.value })
+          }
+        ),
+        errors.length > 0 && /* @__PURE__ */ jsx("ul", { className: "clipper-errors", role: "alert", children: errors.map((m) => /* @__PURE__ */ jsx("li", { children: m }, m)) }),
+        warning && /* @__PURE__ */ jsx("p", { className: "clipper-small clipper-warning", role: "status", children: warning })
+      ]
+    }
+  );
+}
+
+// src/clips/useClipList.ts
+import { useCallback, useSyncExternalStore as useSyncExternalStore2 } from "@cove/runtime/react";
+function useClipList(videoId) {
+  const getSnapshot2 = useCallback(() => getClipList(videoId), [videoId]);
+  const state = useSyncExternalStore2(subscribeClipLists, getSnapshot2, getSnapshot2);
+  const dispatch = useCallback((action) => dispatchClipList(videoId, action), [videoId]);
+  return [state, dispatch];
+}
+
+// src/clips/ClipListEditor.tsx
+import { jsx as jsx2, jsxs as jsxs2 } from "@cove/runtime/react-jsx-runtime";
+function ClipListEditor({ videoId, duration, currentTime, onSeek, feedback, actionsEnd, notes, rowExport }) {
+  const [state, dispatch] = useClipList(videoId);
+  const { template } = useOptions();
+  const { global } = useSyncExternalStore3(subscribePresets, getPresetState, getPresetState);
+  const segmentTitleHint = global.autoSegments || usesSegmentTitle(template) || state.rows.some((r) => r.segmentTitle) ? segmentTitlePlaceholder(global.autoSegments, global.segmentTitleSource) : null;
+  const [cleared, setCleared] = useState2(null);
+  const empty = isEmptyDraft(state);
+  useEffect2(() => {
+    if (!empty) setCleared(null);
+  }, [empty]);
+  const undo = empty && cleared && cleared.videoId === videoId ? cleared.rows : null;
+  const [note, setNote] = useState2("");
+  const [busy, setBusy] = useState2(false);
+  const run = (work) => {
+    setBusy(true);
+    setNote("");
+    work().then(setNote, (e) => setNote(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false));
+  };
+  const loadSegments = () => run(async () => {
+    const clips = await loadVideoSegments(videoId);
+    if (clips.length === 0) return "This video has no segments with a length.";
+    dispatch({ type: "load", clips });
+    return "Segments loaded as clips.";
+  });
+  const ready = state.rows.filter((r) => r.in !== null && r.out !== null && r.out > r.in);
+  const saveSegments = () => run(() => saveSegmentsOnly(videoId, ready.map((r) => ({ name: r.name.trim(), in: r.in, out: r.out, segmentTitle: r.segmentTitle.trim() }))));
+  const [loopId, setLoopId] = useState2(null);
+  const loop = state.rows.find((r) => r.id === loopId && r.in !== null && r.out !== null && r.out > r.in);
+  useEffect2(() => {
+    if (!loop || !onSeek || currentTime === null) return;
+    if (currentTime >= loop.out || currentTime < loop.in - 1) onSeek(loop.in);
+  }, [currentTime, loop?.in, loop?.out]);
+  const toggleLoop = (row) => {
+    const on = loopId !== row.id;
+    setLoopId(on ? row.id : null);
+    if (on && row.in !== null) onSeek?.(row.in);
+  };
+  const removed = removalUndo(videoId);
+  const validations = state.rows.map((r) => validateRow(r, duration));
+  const validCount = validations.filter((v) => v.status === "valid").length;
+  const listRef = useRef(null);
+  const rowCount = useRef(state.rows.length);
+  useEffect2(() => {
+    const grew = state.rows.length > rowCount.current;
+    rowCount.current = state.rows.length;
+    if (!grew) return;
+    const last = listRef.current?.lastElementChild;
+    if (last && typeof last.scrollIntoView === "function") {
+      const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      last.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    }
+  }, [state.rows.length]);
+  return /* @__PURE__ */ jsxs2("section", { className: "clipper-section", "aria-label": "Clips", children: [
+    /* @__PURE__ */ jsxs2("div", { className: "clipper-section-head", children: [
+      /* @__PURE__ */ jsx2("h3", { className: "clipper-subtitle", children: "Clips" }),
+      /* @__PURE__ */ jsxs2("div", { className: "clipper-job-actions", children: [
+        /* @__PURE__ */ jsxs2("span", { className: "clipper-small clipper-secondary", children: [
+          validCount,
+          " of ",
+          state.rows.length,
+          " ready"
+        ] }),
+        !empty && /* @__PURE__ */ jsx2(
+          "button",
+          {
+            type: "button",
+            className: "clipper-link clipper-small",
+            title: "Removes every clip row for this video. Exported files and Cove segments are not touched.",
+            onClick: () => {
+              setCleared({ videoId, rows: state.rows });
+              dispatch({ type: "clear" });
+            },
+            children: "Clear draft clips"
+          }
+        )
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxs2("div", { className: "clipper-job-actions", children: [
+      /* @__PURE__ */ jsx2("button", { type: "button", className: "clipper-link clipper-small", disabled: busy, onClick: loadSegments, children: "Load from segments" }),
+      /* @__PURE__ */ jsx2("button", { type: "button", className: "clipper-link clipper-small", disabled: busy || ready.length === 0, onClick: saveSegments, children: "Save as segments only" })
+    ] }),
+    note && /* @__PURE__ */ jsx2("p", { className: "clipper-small clipper-secondary", role: "status", children: note }),
+    removed && /* @__PURE__ */ jsxs2("p", { className: "clipper-small clipper-secondary", role: "status", children: [
+      "Deleted the last clip.",
+      " ",
+      /* @__PURE__ */ jsx2("button", { type: "button", className: "clipper-link", onClick: () => dispatch({ type: "restore", rows: removed }), children: "Undo" })
+    ] }),
+    undo && /* @__PURE__ */ jsxs2("p", { className: "clipper-small clipper-secondary", role: "status", children: [
+      "Draft clips cleared.",
+      " ",
+      /* @__PURE__ */ jsx2("button", { type: "button", className: "clipper-link", onClick: () => {
+        dispatch({ type: "restore", rows: undo });
+        setCleared(null);
+      }, children: "Undo" })
+    ] }),
+    /* @__PURE__ */ jsxs2("p", { className: "clipper-small clipper-muted", children: [
+      "Press ",
+      /* @__PURE__ */ jsx2("kbd", { className: "clipper-kbd", children: "I" }),
+      " to mark In and ",
+      /* @__PURE__ */ jsx2("kbd", { className: "clipper-kbd", children: "O" }),
+      " to mark Out at the player's current time (change the keys in Settings \u2192 Keyboard shortcuts)."
+    ] }),
+    /* @__PURE__ */ jsx2("p", { className: "clipper-small clipper-secondary clipper-mark-status", role: "status", "aria-live": "polite", children: feedback?.message ?? "" }),
+    /* @__PURE__ */ jsx2("ol", { className: "clipper-list", ref: listRef, children: state.rows.map((row, i) => /* @__PURE__ */ jsx2(
+      ClipRowEditor,
+      {
+        row,
+        index: i,
+        validation: validations[i],
+        dispatch,
+        currentTime,
+        onSeek,
+        segmentTitleHint,
+        onExport: rowExport ? () => rowExport.exportRow(row.id) : null,
+        exportBlockers: rowExport?.rowBlockers(row.id) ?? [],
+        exportStatus: rowExport?.rowStatus?.rowId === row.id ? rowExport.rowStatus.text : null,
+        looping: loopId === row.id,
+        onLoop: onSeek ? () => toggleLoop(row) : null,
+        active: state.activeRowId === row.id,
+        flash: feedback && feedback.rowId === row.id ? { field: feedback.field, seq: feedback.seq } : null
+      },
+      row.id
+    )) }),
+    /* @__PURE__ */ jsxs2("div", { className: "clipper-add-row", children: [
+      /* @__PURE__ */ jsxs2("button", { type: "button", className: "clipper-button", onClick: () => dispatch({ type: "add" }), children: [
+        /* @__PURE__ */ jsx2(Plus, { className: "clipper-icon-sm", "aria-hidden": "true" }),
+        "Add clip"
+      ] }),
+      actionsEnd
+    ] }),
+    notes
+  ] });
+}
+
+// src/clips/useMarkHotkeys.ts
+import { useCallback as useCallback2, useEffect as useEffect3, useMemo, useRef as useRef2, useState as useState3 } from "@cove/runtime/react";
+import { useKeySequence } from "@cove/runtime/components";
+
+// src/clips/nudge.ts
+var FRAME_SEC = 1 / 30;
+var NUDGES = [
+  ["in.back", "in", -FRAME_SEC, ","],
+  ["in.fwd", "in", FRAME_SEC, "."],
+  ["out.back", "out", -FRAME_SEC, ";"],
+  ["out.fwd", "out", FRAME_SEC, "'"],
+  ["in.back4", "in", -4 * FRAME_SEC, "t"],
+  ["in.fwd4", "in", 4 * FRAME_SEC, "y"],
+  ["out.back4", "out", -4 * FRAME_SEC, "5"],
+  ["out.fwd4", "out", 4 * FRAME_SEC, "6"],
+  ["in.back1s", "in", -1, "["],
+  ["in.fwd1s", "in", 1, "]"],
+  ["out.back1s", "out", -1, "-"],
+  ["out.fwd1s", "out", 1, "="]
+].map(([id, field, delta, key2]) => ({ id: `extension:community.clipper:clipper.nudge.${id}`, field, delta, key: key2 }));
+function nudged(state, field, delta) {
+  const row = state.rows.find((r) => r.id === state.activeRowId);
+  const value = row?.[field];
+  if (!row || value === null || value === void 0) return null;
+  return { id: row.id, seconds: Math.round(Math.max(0, value + delta) * 1e3) / 1e3 };
+}
+
+// src/player/playerBridge.ts
+var BRIDGE_SURFACE = "detail";
+var EMPTY_SNAPSHOT = Object.freeze({
+  videoId: null,
+  currentTime: 0,
+  duration: 0,
+  playing: false,
+  seek: null
+});
+var finiteOrZero = (n) => Number.isFinite(n) && n > 0 ? n : 0;
+var snapshot = EMPTY_SNAPSHOT;
+var listeners5 = /* @__PURE__ */ new Set();
+var videoListeners = /* @__PURE__ */ new Set();
+var sources = /* @__PURE__ */ new Map();
+function setSnapshot(next) {
+  const prev = snapshot;
+  if (prev.videoId === next.videoId && prev.currentTime === next.currentTime && prev.duration === next.duration && prev.playing === next.playing && prev.seek === next.seek) {
+    return;
+  }
+  snapshot = next;
+  for (const l of [...listeners5]) l();
+  if (prev.videoId !== next.videoId) {
+    for (const l of [...videoListeners]) l(next.videoId);
+  }
+}
+function publish(ctx) {
+  if (ctx.surface !== BRIDGE_SURFACE || !Number.isInteger(ctx.hostId) || ctx.hostId <= 0) return;
+  setSnapshot({
+    videoId: ctx.hostId,
+    currentTime: finiteOrZero(ctx.currentTime),
+    duration: finiteOrZero(ctx.duration),
+    playing: !!ctx.playing,
+    seek: typeof ctx.seek === "function" ? ctx.seek : null
+  });
+}
+function release(videoId) {
+  if (snapshot.videoId === videoId) setSnapshot(EMPTY_SNAPSHOT);
+}
+function getSnapshot() {
+  return snapshot;
+}
+function subscribe(listener) {
+  listeners5.add(listener);
+  return () => listeners5.delete(listener);
+}
+function setSource(source) {
+  sources.set(source.videoId, source);
+  for (const l of [...listeners5]) l();
+}
+function getSource(videoId) {
+  return sources.get(videoId) ?? null;
+}
+
+// src/clips/useMarkHotkeys.ts
+var EXTENSION_ID = "community.clipper";
+var MARK_IN_ACTION = `extension:${EXTENSION_ID}:clipper.markIn`;
+var MARK_OUT_ACTION = `extension:${EXTENSION_ID}:clipper.markOut`;
+var FEEDBACK_MS = 2500;
+function useMarkHotkeys(videoId, enabled) {
+  const [feedback, setFeedback] = useState3(null);
+  const seq = useRef2(0);
+  const timer2 = useRef2(null);
+  useEffect3(() => () => {
+    if (timer2.current) clearTimeout(timer2.current);
+  }, []);
+  const show = useCallback2((fb) => {
+    seq.current += 1;
+    setFeedback({ ...fb, seq: seq.current });
+    if (timer2.current) clearTimeout(timer2.current);
+    timer2.current = setTimeout(() => setFeedback(null), FEEDBACK_MS);
+  }, []);
+  const mark = useCallback2(
+    (field) => {
+      const player = getSnapshot();
+      if (player.videoId !== videoId) {
+        show({ rowId: "", field, message: "The player is not ready yet. Start the video, then try again." });
+        return;
+      }
+      const result = markClipPoint(videoId, field, player.currentTime);
+      if (result) show({ rowId: result.rowId, field, message: result.message });
+    },
+    [videoId, show]
+  );
+  const nudge = useCallback2(
+    (field, delta) => {
+      const next = nudged(getClipList(videoId), field, delta);
+      if (!next) return;
+      dispatchClipList(videoId, { type: "setTime", id: next.id, field, seconds: next.seconds });
+      const player = getSnapshot();
+      if (player.videoId === videoId) player.seek?.(next.seconds);
+    },
+    [videoId]
+  );
+  const deleteLast = useCallback2(() => {
+    const n = removeLastClip(videoId);
+    if (n !== null) show({ rowId: "", field: "in", message: `Deleted Clip ${n}` });
+  }, [videoId, show]);
+  const bindings = useMemo(
+    () => [
+      { id: MARK_IN_ACTION, keys: "i", surface: "local", action: () => mark("in") },
+      { id: MARK_OUT_ACTION, keys: "o", surface: "local", action: () => mark("out") },
+      { id: "extension:community.clipper:clipper.deleteLast", keys: "/", surface: "local", action: deleteLast },
+      ...NUDGES.map((n) => ({ id: n.id, keys: n.key, surface: "local", action: () => nudge(n.field, n.delta) }))
+    ],
+    [mark, nudge, deleteLast]
+  );
+  useKeySequence(bindings, enabled);
+  return feedback;
+}
+
 // src/options/OutputOptions.tsx
+import { Info } from "@cove/runtime/lucide-react";
 import { jsx as jsx3, jsxs as jsxs3 } from "@cove/runtime/react-jsx-runtime";
 function OutputOptions({ value: options, onChange: setOptions2, defaultCrfFor: defaultCrfFor2 }) {
   const capState = useCapabilities();
@@ -1399,182 +1823,7 @@ function OutputOptions({ value: options, onChange: setOptions2, defaultCrfFor: d
 }
 
 // src/presets/PresetPicker.tsx
-import { useState as useState3, useSyncExternalStore as useSyncExternalStore3 } from "@cove/runtime/react";
-
-// src/presets/presets.ts
-var MAX_PRESETS = 50;
-var MAX_PRESET_NAME = 60;
-var MIN_CONCURRENT_JOBS = 1;
-var MAX_CONCURRENT_JOBS = 4;
-var DEFAULT_GLOBAL = {
-  outputFolder: "",
-  collisionPolicy: "addNumber",
-  nameBase: "source",
-  maxConcurrentJobs: 1,
-  crfX264: null,
-  crfX265: null,
-  crfAv1: null,
-  ffmpegPath: ""
-};
-var BUILT_IN_PRESETS = [
-  { id: "builtin-quick", name: "Quick share: x264 480p", mode: "reencode", codec: "x264", resolution: "480p", crf: null, outputFolder: "", template: DEFAULT_TEMPLATE },
-  { id: "builtin-archive", name: "Archive: x265 1080p", mode: "reencode", codec: "x265", resolution: "1080p", crf: null, outputFolder: "", template: DEFAULT_TEMPLATE },
-  { id: "builtin-lossless", name: "Lossless cut", mode: "lossless", codec: "x264", resolution: "source", crf: null, outputFolder: "", template: DEFAULT_TEMPLATE }
-];
-var BUILT_IN_CRF = { x264: 23, x265: 28, av1: 35 };
-function defaultCrfFor(codec, global) {
-  switch (codec) {
-    case "x264":
-      return global.crfX264 ?? BUILT_IN_CRF.x264;
-    case "x265":
-    case "x265gpu":
-      return global.crfX265 ?? BUILT_IN_CRF.x265;
-    case "av1":
-      return global.crfAv1 ?? BUILT_IN_CRF.av1;
-  }
-}
-function resetPresets() {
-  return { presets: BUILT_IN_PRESETS.map((p) => ({ ...p })), defaultPresetId: BUILT_IN_PRESETS[0].id };
-}
-var str = (v, fallback = "") => typeof v === "string" ? v : fallback;
-var crfOrNull = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 63 ? v : null;
-function normalizePreset(raw) {
-  if (typeof raw !== "object" || raw === null) return null;
-  const r = raw;
-  const id = str(r.id).trim();
-  const name = str(r.name).trim();
-  if (id === "" || name === "") return null;
-  return {
-    id,
-    name,
-    mode: r.mode === "lossless" ? "lossless" : "reencode",
-    codec: isCodecKey(r.codec) ? r.codec : "x264",
-    resolution: isResolutionKey(r.resolution) ? r.resolution : "480p",
-    crf: crfOrNull(r.crf),
-    outputFolder: str(r.outputFolder).trim(),
-    template: str(r.template, DEFAULT_TEMPLATE)
-  };
-}
-function normalizePresets(raw) {
-  const list = Array.isArray(raw) ? raw.map(normalizePreset).filter((p) => p !== null) : [];
-  const seen = /* @__PURE__ */ new Set();
-  const unique2 = list.filter((p) => !seen.has(p.id) && (seen.add(p.id), true));
-  return unique2.length > 0 ? unique2 : BUILT_IN_PRESETS.map((p) => ({ ...p }));
-}
-function pickDefaultId(presets, saved) {
-  return typeof saved === "string" && presets.some((p) => p.id === saved) ? saved : presets[0].id;
-}
-function normalizeGlobal(raw) {
-  const r = typeof raw === "object" && raw !== null ? raw : {};
-  const jobs = r.maxConcurrentJobs;
-  return {
-    outputFolder: str(r.outputFolder).trim(),
-    collisionPolicy: isCollisionPolicy(r.collisionPolicy) ? r.collisionPolicy : DEFAULT_GLOBAL.collisionPolicy,
-    nameBase: isNameBase(r.nameBase) ? r.nameBase : DEFAULT_GLOBAL.nameBase,
-    maxConcurrentJobs: typeof jobs === "number" && Number.isInteger(jobs) && jobs >= MIN_CONCURRENT_JOBS && jobs <= MAX_CONCURRENT_JOBS ? jobs : 1,
-    crfX264: crfOrNull(r.crfX264),
-    crfX265: crfOrNull(r.crfX265),
-    crfAv1: crfOrNull(r.crfAv1),
-    ffmpegPath: str(r.ffmpegPath).trim()
-  };
-}
-function presetToOptions(preset, global) {
-  return {
-    mode: preset.mode,
-    codec: preset.codec,
-    resolution: preset.resolution,
-    crf: preset.crf,
-    outputFolder: preset.outputFolder.trim() !== "" ? preset.outputFolder.trim() : global.outputFolder,
-    template: preset.template,
-    collisionPolicy: global.collisionPolicy,
-    nameBase: global.nameBase
-  };
-}
-function presetDiffers(options, preset, global) {
-  const base = presetToOptions(preset, global);
-  return options.mode !== base.mode || options.codec !== base.codec || options.resolution !== base.resolution || options.crf !== base.crf || options.outputFolder.trim() !== base.outputFolder || options.template !== base.template;
-}
-function presetWithOptions(preset, options, global) {
-  const folder = options.outputFolder.trim();
-  return {
-    ...preset,
-    mode: options.mode,
-    codec: options.codec,
-    resolution: options.resolution,
-    crf: options.crf,
-    outputFolder: folder === global.outputFolder ? "" : folder,
-    template: options.template
-  };
-}
-function splitPatch(patch) {
-  const { collisionPolicy, nameBase, ...rest } = patch;
-  const global = {};
-  if (collisionPolicy !== void 0) global.collisionPolicy = collisionPolicy;
-  if (nameBase !== void 0) global.nameBase = nameBase;
-  return { preset: rest, global };
-}
-function newPresetId(presets) {
-  const taken = new Set(presets.map((p) => p.id));
-  for (let n = presets.length + 1; ; n++) if (!taken.has(`preset-${n}`)) return `preset-${n}`;
-}
-function uniqueName(base, presets) {
-  const taken = new Set(presets.map((p) => p.name.trim().toLowerCase()));
-  const root = base.trim().slice(0, MAX_PRESET_NAME - 4) || "Preset";
-  if (!taken.has(root.toLowerCase())) return root;
-  for (let n = 2; ; n++) {
-    const candidate = `${root} (${n})`;
-    if (!taken.has(candidate.toLowerCase())) return candidate;
-  }
-}
-function addPreset(presets) {
-  const added = { ...BUILT_IN_PRESETS[0], id: newPresetId(presets), name: uniqueName("New preset", presets) };
-  return { presets: [...presets, added], added };
-}
-function duplicatePreset(presets, id) {
-  const index = presets.findIndex((p) => p.id === id);
-  if (index < 0) return null;
-  const source = presets[index];
-  const added = { ...source, id: newPresetId(presets), name: uniqueName(`${source.name} copy`, presets) };
-  const next = [...presets];
-  next.splice(index + 1, 0, added);
-  return { presets: next, added };
-}
-function removePreset(presets, id, defaultId) {
-  if (presets.length <= 1 || !presets.some((p) => p.id === id)) return null;
-  const next = presets.filter((p) => p.id !== id);
-  return { presets: next, defaultId: defaultId === id ? next[0].id : defaultId };
-}
-function replacePreset(presets, updated) {
-  return presets.map((p) => p.id === updated.id ? updated : p);
-}
-function presetNameProblem(name, presets, id) {
-  const trimmed = name.trim();
-  if (trimmed === "") return "Give the preset a name.";
-  if (trimmed.length > MAX_PRESET_NAME) return `The name can have at most ${MAX_PRESET_NAME} characters.`;
-  if (presets.some((p) => p.id !== id && p.name.trim().toLowerCase() === trimmed.toLowerCase())) return "Another preset already has this name.";
-  return null;
-}
-
-// src/presets/presetsStore.ts
-var INITIAL = { loaded: false, presets: [], defaultId: "", global: DEFAULT_GLOBAL, activeId: "" };
-var current3 = INITIAL;
-var listeners5 = /* @__PURE__ */ new Set();
-function getPresetState() {
-  return current3;
-}
-function setPresetState(next) {
-  const merged = { ...current3, ...next };
-  if (Object.keys(merged).every((k) => merged[k] === current3[k])) return;
-  current3 = merged;
-  for (const l of [...listeners5]) l();
-}
-function subscribePresets(listener) {
-  listeners5.add(listener);
-  return () => listeners5.delete(listener);
-}
-function activePreset(state = current3) {
-  return state.presets.find((p) => p.id === state.activeId) ?? null;
-}
+import { useState as useState4, useSyncExternalStore as useSyncExternalStore4 } from "@cove/runtime/react";
 
 // src/settings/applySettings.ts
 function applyLoadedSettings(s, force = false) {
@@ -1626,7 +1875,7 @@ function adoptSaved(s) {
 }
 
 // src/settings/settingsApi.ts
-import { extensionFetch as extensionFetch2 } from "@cove/runtime/api";
+import { extensionFetch as extensionFetch3 } from "@cove/runtime/api";
 
 // src/settings/parseSettings.ts
 function parseSettings(json) {
@@ -1655,6 +1904,8 @@ function buildSettingsBody(s) {
     crfX265: s.global.crfX265,
     crfAv1: s.global.crfAv1,
     ffmpegPath: s.global.ffmpegPath.trim(),
+    autoSegments: s.global.autoSegments,
+    segmentTitleSource: s.global.segmentTitleSource,
     customStyles: s.styles,
     defaultPresetId: s.defaultPresetId,
     presets: s.presets.map((p) => ({
@@ -1671,9 +1922,9 @@ function buildSettingsBody(s) {
 }
 
 // src/settings/settingsApi.ts
-var API_BASE2 = "/api/ext/com.coveclipper.clipper";
+var API_BASE2 = "/api/ext/community.clipper";
 async function loadSettings() {
-  const res = await extensionFetch2(`${API_BASE2}/settings`);
+  const res = await extensionFetch3(`${API_BASE2}/settings`);
   if (!res.ok) {
     throw new Error(
       res.status === 401 || res.status === 403 ? "You don't have permission to read Clipper's saved defaults." : `Could not load Clipper's saved defaults (HTTP ${res.status}).`
@@ -1682,7 +1933,7 @@ async function loadSettings() {
   return parseSettings(await res.json());
 }
 async function saveSettings(settings) {
-  const res = await extensionFetch2(`${API_BASE2}/settings`, {
+  const res = await extensionFetch3(`${API_BASE2}/settings`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(buildSettingsBody(settings))
@@ -1705,10 +1956,10 @@ async function saveSettings(settings) {
 // src/presets/PresetPicker.tsx
 import { jsx as jsx4, jsxs as jsxs4 } from "@cove/runtime/react-jsx-runtime";
 function PresetPicker() {
-  const state = useSyncExternalStore3(subscribePresets, getPresetState, getPresetState);
+  const state = useSyncExternalStore4(subscribePresets, getPresetState, getPresetState);
   const options = useOptions();
-  const [busy, setBusy] = useState3(false);
-  const [errors, setErrors] = useState3([]);
+  const [busy, setBusy] = useState4(false);
+  const [errors, setErrors] = useState4([]);
   const active = activePreset(state);
   if (!state.loaded || !active) return null;
   const modified = presetDiffers(options, active, state.global);
@@ -1760,15 +2011,15 @@ function PresetPicker() {
 }
 
 // src/output/OutputLocation.tsx
-import { useState as useState6 } from "@cove/runtime/react";
+import { useState as useState7 } from "@cove/runtime/react";
 import { FolderOpen } from "@cove/runtime/lucide-react";
 
 // src/output/FolderBrowser.tsx
-import { useEffect as useEffect4, useState as useState4 } from "@cove/runtime/react";
+import { useEffect as useEffect4, useState as useState5 } from "@cove/runtime/react";
 import { ArrowUp, Folder } from "@cove/runtime/lucide-react";
 
 // src/folders/folderApi.ts
-import { extensionFetch as extensionFetch3 } from "@cove/runtime/api";
+import { extensionFetch as extensionFetch4 } from "@cove/runtime/api";
 
 // src/folders/folderPath.ts
 var isSep = (c) => c === "/" || c === "\\";
@@ -1814,7 +2065,7 @@ function lastSegment(path) {
 }
 
 // src/folders/folderApi.ts
-var API_BASE3 = "/api/ext/com.coveclipper.clipper";
+var API_BASE3 = "/api/ext/community.clipper";
 var FolderApiError = class extends Error {
   kind;
   constructor(kind, message) {
@@ -1826,7 +2077,7 @@ var defaultFolder = null;
 function getDefaultFolder() {
   if (!defaultFolder) {
     const p = (async () => {
-      const res = await extensionFetch3(`${API_BASE3}/output-folder/default`);
+      const res = await extensionFetch4(`${API_BASE3}/output-folder/default`);
       if (!res.ok) throw new FolderApiError(res.status === 403 ? "forbidden" : "other", folderErrorText(res.status));
       return (await res.json()).path ?? "";
     })();
@@ -1842,7 +2093,7 @@ function folderErrorText(status) {
   return `Could not check the folder (HTTP ${status}).`;
 }
 async function checkFolder(path, create = false) {
-  const res = await extensionFetch3(`${API_BASE3}/output-folder/check`, {
+  const res = await extensionFetch4(`${API_BASE3}/output-folder/check`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ path, create })
@@ -1852,7 +2103,7 @@ async function checkFolder(path, create = false) {
 }
 async function browseFolders(path) {
   const query = path ? `?path=${encodeURIComponent(path)}` : "";
-  const res = await extensionFetch3(`/api/files/browse${query}`);
+  const res = await extensionFetch4(`/api/files/browse${query}`);
   if (res.status === 401 || res.status === 403) {
     throw new FolderApiError("forbidden", "You don't have access to Cove's folder browser. Type the folder path instead.");
   }
@@ -1867,8 +2118,8 @@ async function browseFolders(path) {
 // src/output/FolderBrowser.tsx
 import { jsx as jsx5, jsxs as jsxs5 } from "@cove/runtime/react-jsx-runtime";
 function FolderBrowser({ start, onSelect, onCancel }) {
-  const [target, setTarget] = useState4(start.trim() || void 0);
-  const [view, setView] = useState4({ status: "loading" });
+  const [target, setTarget] = useState5(start.trim() || void 0);
+  const [view, setView] = useState5({ status: "loading" });
   useEffect4(() => {
     let alive = true;
     setView({ status: "loading" });
@@ -1990,9 +2241,9 @@ function subscribeRecentFolders(listener) {
 }
 
 // src/folders/useFolders.ts
-import { useCallback as useCallback3, useEffect as useEffect5, useState as useState5, useSyncExternalStore as useSyncExternalStore4 } from "@cove/runtime/react";
+import { useCallback as useCallback3, useEffect as useEffect5, useState as useState6, useSyncExternalStore as useSyncExternalStore5 } from "@cove/runtime/react";
 function useDefaultFolder() {
-  const [state, setState] = useState5({ status: "loading", path: "" });
+  const [state, setState] = useState6({ status: "loading", path: "" });
   useEffect5(() => {
     let alive = true;
     getDefaultFolder().then(
@@ -2006,8 +2257,8 @@ function useDefaultFolder() {
   return state;
 }
 function useFolderCheck(folder, debounceMs = 350) {
-  const [state, setState] = useState5({ status: "idle" });
-  const [tick, setTick] = useState5(0);
+  const [state, setState] = useState6({ status: "idle" });
+  const [tick, setTick] = useState6(0);
   const refresh = useCallback3(() => setTick((t) => t + 1), []);
   useEffect5(() => {
     const path = folder.trim();
@@ -2031,7 +2282,7 @@ function useFolderCheck(folder, debounceMs = 350) {
   return [state, refresh];
 }
 function useRecentFolders() {
-  return useSyncExternalStore4(subscribeRecentFolders, getRecentFolders, getRecentFolders);
+  return useSyncExternalStore5(subscribeRecentFolders, getRecentFolders, getRecentFolders);
 }
 
 // src/options/outputState.ts
@@ -2053,8 +2304,8 @@ import { Fragment, jsx as jsx6, jsxs as jsxs6 } from "@cove/runtime/react-jsx-ru
 function OutputLocation({ value: options, onChange: setOptions2, sourcePath, title = "Save to", hint, inputId = "clipper-folder", fieldLabel = "Output folder" }) {
   const defaults = useDefaultFolder();
   const recent2 = useRecentFolders();
-  const [browsing, setBrowsing] = useState6(false);
-  const [createError, setCreateError] = useState6(null);
+  const [browsing, setBrowsing] = useState7(false);
+  const [createError, setCreateError] = useState7(null);
   const effective = effectiveOutputFolder(options.outputFolder, defaults.path);
   const [check, refresh] = useFolderCheck(effective);
   const note = describeFolder(check);
@@ -2273,11 +2524,14 @@ function TemplateEditor({ value: options, onChange: setOptions2, styles = [] }) 
   ] });
 }
 
+// src/output/TemplatePreview.tsx
+import { useSyncExternalStore as useSyncExternalStore6 } from "@cove/runtime/react";
+
 // src/template/preview.ts
 var SAMPLE_SOURCE = { fileName: "My video.mp4", path: "/videos/Holiday/My video.mp4", title: "Summer Holiday" };
 var SAMPLE_CLIPS = [
   { name: "", in: 10, out: 65 },
-  { name: "Highlight", in: 120, out: 185.5 }
+  { name: "Highlight", in: 120, out: 185.5, segmentTitle: "Best moment" }
 ];
 function splitSource(source) {
   const dot = source.fileName.lastIndexOf(".");
@@ -2314,7 +2568,8 @@ function buildPreview(input) {
       ext: options.mode === "lossless" ? parts.sourceExt || "mkv" : "mp4",
       preset: input.presetName ?? "Default",
       jobId: input.jobId ?? "a1b2c3",
-      date: dateParts(input.now)
+      date: dateParts(input.now),
+      segmentTitle: templateSegmentTitle(clip.segmentTitle ?? "", clip.name, input.segmentTitleSource ?? "none")
     };
     const { relativePath, notes } = renderTemplate(options.template, ctx);
     const key2 = relativePath.toLowerCase();
@@ -2330,17 +2585,19 @@ import { jsx as jsx8, jsxs as jsxs8 } from "@cove/runtime/react-jsx-runtime";
 function TemplatePreview({ videoId, source, duration }) {
   const options = useOptions();
   const [state] = useClipList(videoId);
-  const clips = validRows(state, duration).map((r) => ({ name: r.name, in: r.in ?? 0, out: effectiveOut(r.out ?? 0, duration) }));
-  return /* @__PURE__ */ jsx8(PreviewPanel, { options, clips, source });
+  const clips = validRows(state, duration).map((r) => ({ name: r.name, in: r.in ?? 0, out: effectiveOut(r.out ?? 0, duration), segmentTitle: r.segmentTitle }));
+  const { global } = useSyncExternalStore6(subscribePresets, getPresetState, getPresetState);
+  return /* @__PURE__ */ jsx8(PreviewPanel, { options, clips, source, segmentTitleSource: global.segmentTitleSource });
 }
-function PreviewPanel({ options, clips, source }) {
+function PreviewPanel({ options, clips, source, segmentTitleSource }) {
   const { caps } = useCapabilities();
   const effective = resolveOptions(options, caps) ?? options;
   const preview = buildPreview({
     options: effective,
     clips,
     source: source ? { fileName: source.fileName, path: source.path, title: source.title } : null,
-    now: /* @__PURE__ */ new Date()
+    now: /* @__PURE__ */ new Date(),
+    segmentTitleSource
   });
   return /* @__PURE__ */ jsxs8("section", { className: "clipper-section", "aria-label": "File name preview", children: [
     /* @__PURE__ */ jsxs8("div", { className: "clipper-section-head", children: [
@@ -2369,17 +2626,17 @@ function PreviewPanel({ options, clips, source }) {
 }
 
 // src/player/usePlayer.ts
-import { useEffect as useEffect7, useState as useState7, useSyncExternalStore as useSyncExternalStore5 } from "@cove/runtime/react";
+import { useEffect as useEffect7, useState as useState8, useSyncExternalStore as useSyncExternalStore7 } from "@cove/runtime/react";
 
 // src/player/sourceApi.ts
-import { extensionFetch as extensionFetch4 } from "@cove/runtime/api";
-var API_BASE4 = "/api/ext/com.coveclipper.clipper";
+import { extensionFetch as extensionFetch5 } from "@cove/runtime/api";
+var API_BASE4 = "/api/ext/community.clipper";
 var inflight = /* @__PURE__ */ new Map();
 function loadSource(videoId) {
   let p = inflight.get(videoId);
   if (!p) {
     p = (async () => {
-      const res = await extensionFetch4(`${API_BASE4}/videos/${videoId}/source`);
+      const res = await extensionFetch5(`${API_BASE4}/videos/${videoId}/source`);
       if (!res.ok) {
         let message = `Could not load the source file (HTTP ${res.status}).`;
         try {
@@ -2401,11 +2658,11 @@ function loadSource(videoId) {
 
 // src/player/usePlayer.ts
 function usePlayerSnapshot() {
-  return useSyncExternalStore5(subscribe, getSnapshot, getSnapshot);
+  return useSyncExternalStore7(subscribe, getSnapshot, getSnapshot);
 }
 function useVideoSource(videoId) {
   const cached2 = videoId !== null ? getSource(videoId) : null;
-  const [state, setState] = useState7(
+  const [state, setState] = useState8(
     cached2 ? { status: "ready", source: cached2 } : { status: "loading" }
   );
   useEffect7(() => {
@@ -2444,6 +2701,7 @@ function parseClip(json) {
   return {
     index: num(c.index),
     name: str2(c.name),
+    segmentTitle: str2(c.segmentTitle),
     inSec: num(c.inSec),
     outSec: num(c.outSec),
     state,
@@ -2491,7 +2749,8 @@ function buildSubmitRequest(rows, videoDuration, options) {
   const clips = [];
   for (const row of rows) {
     if (validateRow(row, videoDuration).status !== "valid" || row.in === null || row.out === null) continue;
-    clips.push({ name: row.name.trim(), in: row.in, out: effectiveOut(row.out, videoDuration) });
+    const segmentTitle = row.segmentTitle.trim();
+    clips.push({ name: row.name.trim(), in: row.in, out: effectiveOut(row.out, videoDuration), ...segmentTitle ? { segmentTitle } : {} });
   }
   return {
     clips,
@@ -2632,8 +2891,8 @@ function activeCount(jobs) {
 }
 
 // src/jobs/jobsApi.ts
-import { extensionFetch as extensionFetch5 } from "@cove/runtime/api";
-var API_BASE5 = "/api/ext/com.coveclipper.clipper";
+import { extensionFetch as extensionFetch6 } from "@cove/runtime/api";
+var API_BASE5 = "/api/ext/community.clipper";
 async function readJson(res) {
   try {
     return await res.json();
@@ -2644,7 +2903,7 @@ async function readJson(res) {
 async function submitJob(videoId, request) {
   let res;
   try {
-    res = await extensionFetch5(`${API_BASE5}/videos/${videoId}/jobs`, {
+    res = await extensionFetch6(`${API_BASE5}/videos/${videoId}/jobs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request)
@@ -2660,7 +2919,7 @@ async function submitJob(videoId, request) {
   return { ok: false, errors: submitFailureMessages(res.status, body) };
 }
 async function listJobs() {
-  const res = await extensionFetch5(`${API_BASE5}/jobs`);
+  const res = await extensionFetch6(`${API_BASE5}/jobs`);
   if (res.status === 401 || res.status === 403) {
     throw new Error("You don't have permission to see jobs (it needs the right to read jobs).");
   }
@@ -2668,7 +2927,7 @@ async function listJobs() {
   return parseJobList(await readJson(res));
 }
 async function cancelJob(jobId) {
-  const res = await extensionFetch5(`${API_BASE5}/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" });
+  const res = await extensionFetch6(`${API_BASE5}/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" });
   const body = await readJson(res);
   if (res.ok) {
     const job = parseJob(body);
@@ -2685,7 +2944,7 @@ async function cancelJob(jobId) {
 async function revealJobFolder(jobId) {
   let res;
   try {
-    res = await extensionFetch5(`${API_BASE5}/jobs/${encodeURIComponent(jobId)}/reveal`, { method: "POST" });
+    res = await extensionFetch6(`${API_BASE5}/jobs/${encodeURIComponent(jobId)}/reveal`, { method: "POST" });
   } catch (e) {
     return { ok: false, message: `Could not reach Cove: ${e instanceof Error ? e.message : String(e)}` };
   }
@@ -2695,7 +2954,7 @@ async function revealJobFolder(jobId) {
 async function clearFinishedJobs() {
   let res;
   try {
-    res = await extensionFetch5(`${API_BASE5}/jobs/finished`, { method: "DELETE" });
+    res = await extensionFetch6(`${API_BASE5}/jobs/finished`, { method: "DELETE" });
   } catch (e) {
     return { ok: false, message: `Could not reach Cove: ${e instanceof Error ? e.message : String(e)}` };
   }
@@ -2837,11 +3096,11 @@ var jobsStore = createJobsStore(
 );
 
 // src/jobs/JobCard.tsx
-import { useEffect as useEffect9, useState as useState9 } from "@cove/runtime/react";
+import { useEffect as useEffect9, useState as useState10 } from "@cove/runtime/react";
 import { FolderOpen as FolderOpen2 } from "@cove/runtime/lucide-react";
 
 // src/jobs/CopyButton.tsx
-import { useEffect as useEffect8, useRef as useRef4, useState as useState8 } from "@cove/runtime/react";
+import { useEffect as useEffect8, useRef as useRef4, useState as useState9 } from "@cove/runtime/react";
 
 // src/jobs/clipboard.ts
 async function copyText(text) {
@@ -2871,7 +3130,7 @@ async function copyText(text) {
 // src/jobs/CopyButton.tsx
 import { jsx as jsx9 } from "@cove/runtime/react-jsx-runtime";
 function CopyButton({ text, label, ariaLabel }) {
-  const [state, setState] = useState8("idle");
+  const [state, setState] = useState9("idle");
   const timer2 = useRef4(null);
   useEffect8(() => () => {
     if (timer2.current) clearTimeout(timer2.current);
@@ -2888,7 +3147,7 @@ function CopyButton({ text, label, ariaLabel }) {
 // src/jobs/JobCard.tsx
 import { jsx as jsx10, jsxs as jsxs9 } from "@cove/runtime/react-jsx-runtime";
 function useNow(active) {
-  const [now, setNow] = useState9(() => Date.now());
+  const [now, setNow] = useState10(() => Date.now());
   useEffect9(() => {
     if (!active) return;
     setNow(Date.now());
@@ -2936,8 +3195,8 @@ function JobCard({ job, cancelling, onCancel }) {
   const problems = jobProblemLines(job);
   const pct = percent(job.progress);
   const timing = describeTiming(job, now);
-  const [revealing, setRevealing] = useState9(false);
-  const [revealError, setRevealError] = useState9(null);
+  const [revealing, setRevealing] = useState10(false);
+  const [revealError, setRevealError] = useState10(null);
   const reveal = async () => {
     setRevealing(true);
     setRevealError(null);
@@ -2966,6 +3225,19 @@ function JobCard({ job, cancelling, onCancel }) {
       ] }),
       /* @__PURE__ */ jsxs9("div", { className: "clipper-job-actions", children: [
         active && /* @__PURE__ */ jsx10("button", { type: "button", className: "clipper-button", "data-variant": "danger", disabled: cancelling, onClick: () => onCancel(job.id), children: cancelling ? "Canceling\u2026" : "Cancel" }),
+        !active && /* @__PURE__ */ jsx10(
+          "button",
+          {
+            type: "button",
+            className: "clipper-button",
+            title: "Adds this job's clips to its video's draft list, to edit or export again.",
+            onClick: () => dispatchClipList(job.videoId, {
+              type: "load",
+              clips: job.clips.map((c) => ({ name: c.name, segmentTitle: c.segmentTitle ?? "", in: c.inSec, out: c.outSec }))
+            }),
+            children: "Reuse clips"
+          }
+        ),
         job.outputFolder && /* @__PURE__ */ jsx10(CopyButton, { text: job.outputFolder, label: "Copy folder path", ariaLabel: "Copy the output folder path" }),
         job.outputFolder && /* @__PURE__ */ jsxs9(
           "button",
@@ -2993,10 +3265,10 @@ function JobCard({ job, cancelling, onCancel }) {
 }
 
 // src/jobs/useJobs.ts
-import { useEffect as useEffect10, useSyncExternalStore as useSyncExternalStore6 } from "@cove/runtime/react";
+import { useEffect as useEffect10, useSyncExternalStore as useSyncExternalStore8 } from "@cove/runtime/react";
 function useJobs() {
   useEffect10(() => jobsStore.acquire(), []);
-  return useSyncExternalStore6(jobsStore.subscribe, jobsStore.get, jobsStore.get);
+  return useSyncExternalStore8(jobsStore.subscribe, jobsStore.get, jobsStore.get);
 }
 
 // src/jobs/JobsPanel.tsx
@@ -3040,7 +3312,7 @@ function JobsPanel() {
 }
 
 // src/jobs/SubmitBar.tsx
-import { useEffect as useEffect11, useRef as useRef5, useState as useState10 } from "@cove/runtime/react";
+import { useEffect as useEffect11, useRef as useRef5, useState as useState11 } from "@cove/runtime/react";
 import { jsx as jsx12, jsxs as jsxs11 } from "@cove/runtime/react-jsx-runtime";
 function useSubmitBar({ videoId, duration, source, onSubmitted }) {
   const [list] = useClipList(videoId);
@@ -3049,9 +3321,10 @@ function useSubmitBar({ videoId, duration, source, onSubmitted }) {
   const defaults = useDefaultFolder();
   const folder = effectiveOutputFolder(options.outputFolder, defaults.path);
   const [check] = useFolderCheck(folder);
-  const [submitting, setSubmitting] = useState10(false);
-  const [errors, setErrors] = useState10([]);
-  const [started, setStarted] = useState10(false);
+  const [submitting, setSubmitting] = useState11(false);
+  const [errors, setErrors] = useState11([]);
+  const [started, setStarted] = useState11(false);
+  const [rowStatus, setRowStatus] = useState11(null);
   const alive = useRef5(true);
   useEffect11(() => {
     alive.current = true;
@@ -3060,8 +3333,8 @@ function useSubmitBar({ videoId, duration, source, onSubmitted }) {
     };
   }, []);
   const problems = outputProblems({ template: options.template, folder, check });
-  const blockers = submitBlockers({
-    rows: list.rows,
+  const blockersFor = (rows) => submitBlockers({
+    rows,
     videoDuration: duration,
     source,
     caps: caps.status === "ready" ? { status: "ready", caps: caps.caps } : caps.status === "error" ? { status: "error", message: caps.message } : { status: "loading" },
@@ -3070,16 +3343,20 @@ function useSubmitBar({ videoId, duration, source, onSubmitted }) {
     folderChecking: check.status === "checking",
     submitting
   });
+  const blockers = blockersFor(list.rows);
+  const rowBlockers = (rowId) => blockersFor(list.rows.filter((r) => r.id === rowId));
   const readyCount = buildSubmitRequest(list.rows, duration, options).clips.length;
   const fallback = codecFallbackNote(options, caps.status === "ready" ? caps.caps : null);
-  const submit = async () => {
-    if (blockers.length > 0 || submitting) return;
+  const submit = async (rowId) => {
+    if ((rowId ? rowBlockers(rowId) : blockers).length > 0 || submitting) return;
+    const rows = rowId ? list.rows.filter((r) => r.id === rowId) : list.rows;
     const usable = caps.status === "ready" ? resolveOptions(options, caps.caps) : options;
     if (usable === null) return;
     setSubmitting(true);
     setErrors([]);
     setStarted(false);
-    const result = await submitJob(videoId, buildSubmitRequest(list.rows, duration, usable));
+    setRowStatus(null);
+    const result = await submitJob(videoId, buildSubmitRequest(rows, duration, usable));
     if (!alive.current) {
       if (result.ok) jobsStore.track(result.job);
       return;
@@ -3088,8 +3365,13 @@ function useSubmitBar({ videoId, duration, source, onSubmitted }) {
     if (result.ok) {
       jobsStore.track(result.job);
       if (check.status === "ready" && check.result.exists) rememberFolder(check.result.path);
-      setStarted(true);
-      onSubmitted(result.job.id);
+      if (rowId) setRowStatus({ rowId, text: "Export started (see Jobs)" });
+      else {
+        setStarted(true);
+        onSubmitted(result.job.id);
+      }
+    } else if (rowId) {
+      setRowStatus({ rowId, text: result.errors.join(" ") });
     } else {
       setErrors(result.errors);
     }
@@ -3114,7 +3396,7 @@ function useSubmitBar({ videoId, duration, source, onSubmitted }) {
     errors.length > 0 && /* @__PURE__ */ jsx12("ul", { className: "clipper-errors", role: "alert", children: errors.map((e) => /* @__PURE__ */ jsx12("li", { children: e }, e)) }),
     started && errors.length === 0 && /* @__PURE__ */ jsx12("p", { className: "clipper-small clipper-secondary", role: "status", children: "Job started. Your clip rows are still here if you want to change them and run another." })
   ] }) : null;
-  return { button, notes };
+  return { button, notes, exportRow: (rowId) => void submit(rowId), rowBlockers, rowStatus };
 }
 
 // src/ClipperTab.tsx
@@ -3123,9 +3405,9 @@ function ClipperTab({ entityId }) {
   const player = usePlayerSnapshot();
   const options = useOptions();
   const styles = useStyles();
-  const presetGlobal = useSyncExternalStore7(subscribePresets, getPresetState, getPresetState).global;
-  const [defaultsError, setDefaultsError] = useState11(null);
-  const [view, setView] = useState11("new");
+  const presetGlobal = useSyncExternalStore9(subscribePresets, getPresetState, getPresetState).global;
+  const [defaultsError, setDefaultsError] = useState12(null);
+  const [view, setView] = useState12("new");
   const jobs = useJobs();
   const running = activeCount(jobs.jobs);
   const markFeedback = useMarkHotkeys(entityId, view === "new");
@@ -3178,7 +3460,7 @@ function ClipperTab({ entityId }) {
       ] })
     ] }),
     /* @__PURE__ */ jsxs12("div", { className: "clipper-tabpanel", role: "tabpanel", id: "clipper-panel-new", "aria-labelledby": "clipper-tab-new", hidden: view !== "new", children: [
-      /* @__PURE__ */ jsx13(ClipListEditor, { videoId: entityId, duration, currentTime: connected ? player.currentTime : null, onSeek: connected ? player.seek : null, feedback: markFeedback, actionsEnd: submit.button, notes: submit.notes }),
+      /* @__PURE__ */ jsx13(ClipListEditor, { videoId: entityId, duration, currentTime: connected ? player.currentTime : null, onSeek: connected ? player.seek : null, feedback: markFeedback, actionsEnd: submit.button, rowExport: submit, notes: submit.notes }),
       /* @__PURE__ */ jsxs12("div", { className: "clipper-small clipper-muted clipper-defaults-note", children: [
         "The default preset (Settings \u2192 Extensions \u2192 Clipper) is selected when this tab opens. Changes here apply to this job unless you save them to the preset.",
         " ",
@@ -3200,17 +3482,17 @@ function ClipperTab({ entityId }) {
 }
 
 // src/settings/ClipperSettings.tsx
-import { useEffect as useEffect13, useState as useState13 } from "@cove/runtime/react";
+import { useEffect as useEffect13, useState as useState14 } from "@cove/runtime/react";
 
 // src/settings/StyleManager.tsx
-import { useState as useState12 } from "@cove/runtime/react";
+import { useState as useState13 } from "@cove/runtime/react";
 import { jsx as jsx14, jsxs as jsxs13 } from "@cove/runtime/react-jsx-runtime";
 function StyleManager({ styles, onStylesChange, template, onUse }) {
-  const [name, setName] = useState12("");
-  const [error, setError] = useState12(null);
-  const [renaming, setRenaming] = useState12(null);
-  const [renameText, setRenameText] = useState12("");
-  const [rowError, setRowError] = useState12(null);
+  const [name, setName] = useState13("");
+  const [error, setError] = useState13(null);
+  const [renaming, setRenaming] = useState13(null);
+  const [renameText, setRenameText] = useState13("");
+  const [rowError, setRowError] = useState13(null);
   const apply = (result, fail, ok) => {
     if (result.ok) {
       onStylesChange(result.styles);
@@ -3322,6 +3604,9 @@ function StyleManager({ styles, onStylesChange, template, onUse }) {
   ] });
 }
 
+// src/version.ts
+var VERSION = "0.5.3";
+
 // src/settings/backup.ts
 var BACKUP_FORMAT = "clipper-settings";
 var BACKUP_VERSION = 1;
@@ -3389,7 +3674,7 @@ function parseBackup(text) {
 
 // src/settings/ClipperSettings.tsx
 import { jsx as jsx15, jsxs as jsxs14 } from "@cove/runtime/react-jsx-runtime";
-var EMPTY = { global: { outputFolder: "", collisionPolicy: "addNumber", nameBase: "source", maxConcurrentJobs: 1, crfX264: null, crfX265: null, crfAv1: null, ffmpegPath: "" }, styles: [], presets: [], defaultPresetId: "" };
+var EMPTY = { global: { outputFolder: "", collisionPolicy: "addNumber", nameBase: "source", maxConcurrentJobs: 1, crfX264: null, crfX265: null, crfAv1: null, ffmpegPath: "", autoSegments: false, segmentTitleSource: "none" }, styles: [], presets: [], defaultPresetId: "" };
 var sameDraft = (a, b) => a.presets.length === 0 || b.presets.length === 0 ? a.presets.length === b.presets.length : JSON.stringify(buildSettingsBody(a)) === JSON.stringify(buildSettingsBody(b));
 var crfText = (v) => v === null ? "" : String(v);
 var parseCrf = (text, previous) => {
@@ -3399,14 +3684,14 @@ var parseCrf = (text, previous) => {
   return Number.isInteger(n) && n >= 0 && n <= 63 ? n : previous;
 };
 function ClipperSettings() {
-  const [load, setLoad] = useState13({ status: "loading" });
-  const [saved, setSaved] = useState13(EMPTY);
-  const [draft, setDraft] = useState13(EMPTY);
-  const [editId, setEditId] = useState13("");
-  const [save, setSave] = useState13({ status: "idle" });
-  const [confirmReset, setConfirmReset] = useState13(false);
-  const [pendingImport, setPendingImport] = useState13(null);
-  const [backupMessage, setBackupMessage] = useState13(null);
+  const [load, setLoad] = useState14({ status: "loading" });
+  const [saved, setSaved] = useState14(EMPTY);
+  const [draft, setDraft] = useState14(EMPTY);
+  const [editId, setEditId] = useState14("");
+  const [save, setSave] = useState14({ status: "idle" });
+  const [confirmReset, setConfirmReset] = useState14(false);
+  const [pendingImport, setPendingImport] = useState14(null);
+  const [backupMessage, setBackupMessage] = useState14(null);
   const adopt = (s) => {
     const d = { global: s.global, styles: s.styles, presets: s.presets, defaultPresetId: s.defaultPresetId };
     setSaved(d);
@@ -3525,12 +3810,42 @@ function ClipperSettings() {
   }
   if (!selected || !editorValue) return null;
   return /* @__PURE__ */ jsxs14("div", { className: "clipper-settings", children: [
-    /* @__PURE__ */ jsx15("p", { className: "clipper-small clipper-secondary", children: "A preset is a saved set of output options. The default preset is selected on every video's Clipper tab; you can still pick another or change values there for one job." }),
+    /* @__PURE__ */ jsxs14("p", { className: "clipper-small clipper-secondary", children: [
+      "Clipper v",
+      VERSION,
+      ". A preset is a saved set of output options. The default preset is selected on every video's Clipper tab; you can still pick another or change values there for one job."
+    ] }),
     /* @__PURE__ */ jsxs14("section", { className: "clipper-section", "aria-label": "Default preset", children: [
       /* @__PURE__ */ jsx15("div", { className: "clipper-section-head", children: /* @__PURE__ */ jsx15("h3", { className: "clipper-subtitle", children: "Default preset" }) }),
       /* @__PURE__ */ jsxs14("div", { className: "clipper-option-row", children: [
         /* @__PURE__ */ jsx15("label", { className: "clipper-option-label", htmlFor: "clipper-default-preset", children: "Default" }),
         /* @__PURE__ */ jsx15("select", { id: "clipper-default-preset", className: "clipper-input clipper-select", value: draft.defaultPresetId, onChange: (e) => edit({ defaultPresetId: e.target.value }), children: draft.presets.map((p) => /* @__PURE__ */ jsx15("option", { value: p.id, children: p.name }, p.id)) })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxs14("section", { className: "clipper-section", "aria-label": "Cove segments", children: [
+      /* @__PURE__ */ jsx15("div", { className: "clipper-section-head", children: /* @__PURE__ */ jsx15("h3", { className: "clipper-subtitle", children: "Cove segments" }) }),
+      /* @__PURE__ */ jsxs14("label", { className: "clipper-check-row", children: [
+        /* @__PURE__ */ jsx15("input", { type: "checkbox", checked: draft.global.autoSegments, onChange: (e) => setGlobal({ autoSegments: e.target.checked }) }),
+        "Create a segment for every exported clip"
+      ] }),
+      /* @__PURE__ */ jsx15("p", { className: "clipper-small clipper-muted", children: "Same In and Out as the clip, tagged cove-clipper_segment. Off by default." }),
+      /* @__PURE__ */ jsxs14("div", { className: "clipper-option-row", children: [
+        /* @__PURE__ */ jsx15("label", { className: "clipper-option-label", htmlFor: "clipper-segment-title", children: "Blank title" }),
+        /* @__PURE__ */ jsx15(
+          "select",
+          {
+            id: "clipper-segment-title",
+            className: "clipper-input clipper-select",
+            value: draft.global.segmentTitleSource,
+            onChange: (e) => isSegmentTitleSource(e.target.value) && setGlobal({ segmentTitleSource: e.target.value }),
+            children: SEGMENT_TITLE_CHOICES.map((c) => /* @__PURE__ */ jsx15("option", { value: c.value, children: c.label }, c.value))
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxs14("p", { className: "clipper-small clipper-muted", children: [
+        'A title typed in the "Segment title" box under a clip always wins; this is used when the box is blank. To put the title in file names, add',
+        " {{segment-title}} ",
+        'to the template (or pick the "With segment title" style). With "Clip filename", a blank box adds nothing to the file name.'
       ] })
     ] }),
     /* @__PURE__ */ jsxs14("section", { className: "clipper-section", "aria-label": "Presets", children: [
@@ -3620,7 +3935,7 @@ function ClipperSettings() {
       ),
       /* @__PURE__ */ jsx15(TemplateEditor, { value: editorValue, onChange: onEditor, styles: draft.styles }),
       /* @__PURE__ */ jsx15(StyleManager, { styles: draft.styles, onStylesChange: (styles) => edit({ styles }), template: editorValue.template, onUse: (template) => onEditor({ template }) }),
-      /* @__PURE__ */ jsx15(PreviewPanel, { options: presetToOptions(selected, draft.global), clips: [], source: null })
+      /* @__PURE__ */ jsx15(PreviewPanel, { options: presetToOptions(selected, draft.global), clips: [], source: null, segmentTitleSource: draft.global.segmentTitleSource })
     ] }),
     /* @__PURE__ */ jsxs14("section", { className: "clipper-section", "aria-label": "General settings", children: [
       /* @__PURE__ */ jsx15("div", { className: "clipper-section-head", children: /* @__PURE__ */ jsx15("h3", { className: "clipper-subtitle", children: "All presets" }) }),
@@ -3779,7 +4094,7 @@ function ClipperPlayerBridge(props) {
 // src/index.tsx
 var index_default = {
   components: { ClipperTab, ClipperPlayerBridge, ClipperSettings },
-  actionHandlers: {}
+  actionHandlers: { openClipperTab: () => openClipperTab() }
 };
 export {
   index_default as default

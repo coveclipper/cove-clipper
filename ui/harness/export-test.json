@@ -1,0 +1,60 @@
+{
+  "format": "clipper-settings",
+  "version": 1,
+  "exportedAt": "2026-12-09T21:25:25.767Z",
+  "settings": {
+    "defaultPresetId": "builtin-quick",
+    "presets": [
+      {
+        "id": "builtin-quick",
+        "name": "Quick share: x264 480p",
+        "mode": "reencode",
+        "codec": "x264",
+        "resolution": "480p",
+        "crf": null,
+        "outputFolder": null,
+        "template": "{{name}}_{{nn}}_{{in}}-{{out}}"
+      },
+      {
+        "id": "preset-4",
+        "name": "Backup test",
+        "mode": "reencode",
+        "codec": "x264",
+        "resolution": "480p",
+        "crf": null,
+        "outputFolder": null,
+        "template": "{{name}}_{{nn}}_{{in}}-{{out}}"
+      },
+      {
+        "id": "builtin-archive",
+        "name": "Archive: x265 1080p",
+        "mode": "reencode",
+        "codec": "x265",
+        "resolution": "1080p",
+        "crf": null,
+        "outputFolder": null,
+        "template": "{{name}}_{{nn}}_{{in}}-{{out}}"
+      },
+      {
+        "id": "builtin-lossless",
+        "name": "Lossless cut",
+        "mode": "lossless",
+        "codec": "x264",
+        "resolution": "source",
+        "crf": null,
+        "outputFolder": null,
+        "template": "{{name}}_{{nn}}_{{in}}-{{out}}"
+      }
+    ],
+    "global": {
+      "outputFolder": "/media/movies",
+      "collisionPolicy": "skip",
+      "nameBase": "title",
+      "maxConcurrentJobs": 2,
+      "crfX264": 20,
+      "crfX265": null,
+      "crfAv1": 40
+    },
+    "customStyles": []
+  }
+}

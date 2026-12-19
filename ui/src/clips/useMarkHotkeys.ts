@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "@cove/runtime/react";
 import { useKeySequence } from "@cove/runtime/components";
-import { markClipPoint } from "./clipStore.ts";
+import { NUDGES, nudged } from "./nudge.ts";
+import { dispatchClipList, getClipList, markClipPoint, removeLastClip } from "./clipStore.ts";
 import type { TimeField } from "./clipList.ts";
 import { getSnapshot } from "../player/playerBridge.ts";
 
@@ -9,7 +10,7 @@ import { getSnapshot } from "../player/playerBridge.ts";
  * and Cove namespaces every extension keyboard action id as `extension:<extension id>:<id>` (ExtensionManager.cs). The id passed to
  * `useKeySequence` must be that full id, otherwise Cove finds no definition for it and silently ignores the registration.
  */
-const EXTENSION_ID = "com.coveclipper.clipper";
+const EXTENSION_ID = "community.clipper";
 export const MARK_IN_ACTION = `extension:${EXTENSION_ID}:clipper.markIn`;
 export const MARK_OUT_ACTION = `extension:${EXTENSION_ID}:clipper.markOut`;
 
@@ -58,12 +59,31 @@ export function useMarkHotkeys(videoId: number, enabled: boolean): MarkFeedback 
     [videoId, show],
   );
 
+  // Moves the active clip's In or Out and shows that frame in the player.
+  const nudge = useCallback(
+    (field: TimeField, delta: number) => {
+      const next = nudged(getClipList(videoId), field, delta);
+      if (!next) return;
+      dispatchClipList(videoId, { type: "setTime", id: next.id, field, seconds: next.seconds });
+      const player = getSnapshot();
+      if (player.videoId === videoId) player.seek?.(next.seconds);
+    },
+    [videoId],
+  );
+
+  const deleteLast = useCallback(() => {
+    const n = removeLastClip(videoId);
+    if (n !== null) show({ rowId: "", field: "in", message: `Deleted Clip ${n}` });
+  }, [videoId, show]);
+
   const bindings = useMemo(
     () => [
       { id: MARK_IN_ACTION, keys: "i", surface: "local" as const, action: () => mark("in") },
       { id: MARK_OUT_ACTION, keys: "o", surface: "local" as const, action: () => mark("out") },
+      { id: "extension:community.clipper:clipper.deleteLast", keys: "/", surface: "local" as const, action: deleteLast },
+      ...NUDGES.map((n) => ({ id: n.id, keys: n.key, surface: "local" as const, action: () => nudge(n.field, n.delta) })),
     ],
-    [mark],
+    [mark, nudge, deleteLast],
   );
   useKeySequence(bindings, enabled);
   return feedback;

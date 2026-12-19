@@ -116,8 +116,13 @@ type Branch = "real" | "then" | "else";
 /** Joins the nodes into one string; `branch` forces every if-condition (validation) or evaluates it (real). */
 function emit(nodes: TemplateNode[], value: (name: string) => string, isSet: (name: string) => boolean, branch: Branch): string {
   let out = "";
-  for (const n of nodes) {
-    if (n.kind === "text") out += n.text;
+  for (const [i, n] of nodes.entries()) {
+    if (n.kind === "text") {
+      // A blank {{segment-title}} takes the separator typed just before it with it: "a_{{segment-title}}" gives "a", not "a_".
+      const next = nodes[i + 1];
+      const blankTitleNext = next?.kind === "var" && next.name === "segment-title" && value(next.name) === "";
+      out += blankTitleNext ? n.text.replace(/[_\- ]+$/, "") : n.text;
+    }
     else if (n.kind === "var") out += value(n.name);
     else {
       const take = branch === "then" ? true : branch === "else" ? false : isSet(n.name);

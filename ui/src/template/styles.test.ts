@@ -10,8 +10,8 @@ const a: CustomStyle = { name: "Holiday", template: "{{y}}/{{name}}_{{nn}}" };
 const b: CustomStyle = { name: "Plain", template: "{{clip}}" };
 
 test("reserved names are the built-in presets plus Custom (kept in step with the C# list)", () => {
-  assert.deepEqual(RESERVED_STYLE_NAMES, ["Flat", "Folder per video", "By date", "Folder per video and date", "Descriptive", "Custom"]);
-  assert.deepEqual(RESERVED_STYLE_NAMES.slice(0, 5), TEMPLATE_PRESETS.map((p) => p.name));
+  assert.deepEqual(RESERVED_STYLE_NAMES, ["Flat", "Folder per video", "By date", "Folder per video and date", "Descriptive", "With segment title", "Custom"]);
+  assert.deepEqual(RESERVED_STYLE_NAMES.slice(0, 6), TEMPLATE_PRESETS.map((p) => p.name));
 });
 
 test("name rules: required, length, control characters, built-in and duplicate names (case-insensitive)", () => {

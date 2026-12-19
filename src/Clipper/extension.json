@@ -1,10 +1,10 @@
 {
-  "id": "com.coveclipper.clipper",
-  "name": "CoveClipper",
-  "version": "0.1.0",
+  "id": "community.clipper",
+  "name": "Clipper",
+  "version": "0.5.3",
   "description": "Mark in/out points on a video and export clips as background jobs.",
-  "author": "coveclipper",
-  "url": "https://github.com/coveclipper/cove-clipper",
+  "author": "Clipper contributors",
+  "url": "",
   "kind": "extension",
   "categories": [
     "tools"

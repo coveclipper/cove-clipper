@@ -26,7 +26,7 @@ public enum ClipState
 }
 
 /// <summary>One clip as the client sends it. Times are seconds on the source timeline.</summary>
-public sealed record SubmitClip(string? Name, double In, double Out);
+public sealed record SubmitClip(string? Name, double In, double Out, string? SegmentTitle = null);
 
 /// <summary>
 /// Everything the client may choose per job. Same JSON names as the panel's options object.
@@ -47,7 +47,8 @@ public sealed record SubmitJobRequest(IReadOnlyList<SubmitClip>? Clips, SubmitOp
 
 /// <summary>One clip of a validated plan. <see cref="Destination"/> is null only for skipped clips.</summary>
 public sealed record PlannedClip(
-    int Index, string Name, double InSec, double OutSec, string RelativePath, string? Destination, bool Skipped, bool Overwrites);
+    int Index, string Name, double InSec, double OutSec, string RelativePath, string? Destination, bool Skipped, bool Overwrites,
+    string? SegmentTitle = null);
 
 /// <summary>A fully validated job: every path rendered and checked, ready to run. Contains no secrets and no Cove types.</summary>
 public sealed record JobPlan(
@@ -68,7 +69,7 @@ public sealed record PlanResult(JobPlan? Plan, IReadOnlyList<string> Errors);
 /// <summary>What the API returns for one clip of a job.</summary>
 public sealed record ClipView(
     int Index, string Name, double InSec, double OutSec, ClipState State, double Progress,
-    string RelativePath, string? OutputPath, string? Error);
+    string RelativePath, string? OutputPath, string? Error, string? SegmentTitle = null);
 
 /// <summary>What the API returns for a job (JSON camelCase). <see cref="Progress"/> is 0..1.</summary>
 public sealed record JobView(

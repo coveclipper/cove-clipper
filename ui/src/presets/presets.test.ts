@@ -57,7 +57,7 @@ test("pickDefaultId: the saved one if it exists, else the first", () => {
 test("normalizeGlobal: valid values kept, others default", () => {
   assert.deepEqual(normalizeGlobal(undefined), DEFAULT_GLOBAL);
   const g = normalizeGlobal({ outputFolder: " /o ", collisionPolicy: "overwrite", nameBase: "title", maxConcurrentJobs: 3, crfX264: 20, crfX265: 99, crfAv1: 1.5, ffmpegPath: " /bin/ffmpeg " });
-  assert.deepEqual(g, { outputFolder: "/o", collisionPolicy: "overwrite", nameBase: "title", maxConcurrentJobs: 3, crfX264: 20, crfX265: null, crfAv1: null, ffmpegPath: "/bin/ffmpeg" });
+  assert.deepEqual(g, { outputFolder: "/o", collisionPolicy: "overwrite", nameBase: "title", maxConcurrentJobs: 3, crfX264: 20, crfX265: null, crfAv1: null, ffmpegPath: "/bin/ffmpeg", autoSegments: false, segmentTitleSource: "none" });
   assert.equal(normalizeGlobal({ maxConcurrentJobs: 9 }).maxConcurrentJobs, 1);
   assert.equal(normalizeGlobal({ maxConcurrentJobs: 0 }).maxConcurrentJobs, 1);
 });

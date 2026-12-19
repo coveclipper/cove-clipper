@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{
+ "@cove/runtime/react":"./rt/react.js","@cove/runtime/react-jsx-runtime":"./rt/jsx.js",
+ "@cove/runtime/react-dom-client":"./rt/dom.js","@cove/runtime/api":"./rt/api.js","@cove/runtime/lucide-react":"./rt/lucide.js","@cove/runtime/components":"./rt/components.js"}}</script>
+<link rel="stylesheet" href="./clipper.css">
+<style>
+ /* Cove 1.7.0 default dark theme tokens (ui/src/index.css) */
+ :root { --color-background:#16181d; --color-surface:#1a1c23; --color-card:#1e2028; --color-card-hover:#252830;
+   --color-border:#2a2d38; --color-foreground:#e8eaf0; --color-secondary:#9ea3b0; --color-muted:#6b7085; --color-accent:#4f8ff7; }
+ body { margin:0; background:var(--color-background); color:var(--color-foreground); font-family: system-ui, sans-serif; }
+ #tab { max-width: 640px; }
+</style>
+</head><body><div id="tab"></div><div id="slot"></div>
+<script type="module">
+import ext from "./clipper.js";
+import { createElement as h, act } from "./rt/react.js";
+import { createRoot } from "./rt/dom.js";
+window.IS_REACT_ACT_ENVIRONMENT = false;
+const { ClipperTab, ClipperPlayerBridge, ClipperSettings } = ext.components;
+const tabRoot = createRoot(document.getElementById("tab"));
+const slotRoot = createRoot(document.getElementById("slot"));
+window.showTab = (id) => tabRoot.render(h(ClipperTab, { entityId: id }));
+window.showSettings = () => tabRoot.render(h(ClipperSettings));
+window.player = (props) => slotRoot.render(props ? h(ClipperPlayerBridge, props) : null);
+window.seeks = [];
+window.ready = true;
+</script></body></html>

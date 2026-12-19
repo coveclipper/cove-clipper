@@ -13,6 +13,7 @@ export const TEMPLATE_PRESETS: ReadonlyArray<TemplatePreset> = [
   { name: "By date", template: "{{y}}/{{y}}-{{MM}}-{{dd}}/{{name}}_{{nn}}" },
   { name: "Folder per video and date", template: "{{name}}/{{date}}/{{#if clip}}{{clip}}{{else}}clip_{{nn}}{{/if}}" },
   { name: "Descriptive", template: "{{#if clip}}{{clip}}{{else}}{{name}}_{{nn}}{{/if}}_{{codec}}_{{res}}" },
+  { name: "With segment title", template: "{{name}}_{{in}}-{{out}}_{{segment-title}}" },
 ];
 
 /** The default template: the "Flat" preset. */

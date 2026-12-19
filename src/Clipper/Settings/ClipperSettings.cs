@@ -42,7 +42,7 @@ public sealed record ClipperSettings(
 
     /// <summary>Names of the built-in styles (must match <c>TEMPLATE_PRESETS</c> in ui/src/template/presets.ts) plus the dropdown's "Custom" entry; custom styles cannot use them.</summary>
     public static readonly string[] ReservedStyleNames =
-        { "Flat", "Folder per video", "By date", "Folder per video and date", "Descriptive", "Custom" };
+        { "Flat", "Folder per video", "By date", "Folder per video and date", "Descriptive", "With segment title", "Custom" };
 
     /// <summary>The user's saved styles, in the order they were created. Never null after <see cref="Validate"/> passes.</summary>
     public IReadOnlyList<CustomStyle> CustomStyles { get; init; } = Array.Empty<CustomStyle>();
@@ -63,6 +63,17 @@ public sealed record ClipperSettings(
     public int? CrfX264 { get; init; }
     public int? CrfX265 { get; init; }
     public int? CrfAv1 { get; init; }
+
+    /// <summary>Create a Cove tag segment for every exported clip. Off unless the user turns it on.</summary>
+    public bool AutoSegments { get; init; }
+
+    /// <summary>
+    /// The segment title of a clip whose "Segment title" box is blank: <c>none</c>, <c>filename</c> (the exported file's name
+    /// without extension) or <c>clipName</c>.
+    /// </summary>
+    public string SegmentTitleSource { get; init; } = "none";
+
+    public static readonly string[] SegmentTitleSources = { "none", "filename", "clipName" };
 
     /// <summary>Full path to an ffmpeg executable to use instead of the one Cove provides. Empty = automatic.</summary>
     public string FfmpegPath { get; init; } = "";
@@ -117,6 +128,7 @@ public sealed record ClipperSettings(
             if (crf is { } v && (v < 0 || v > Preset.MaxCrf(codec)))
                 errors.Add($"Default quality (CRF) for {codec} must be between 0 and {Preset.MaxCrf(codec)}.");
         errors.AddRange(ValidateFfmpegPath(FfmpegPath));
+        if (!SegmentTitleSources.Contains(SegmentTitleSource)) errors.Add("Default segment title must be none, filename or clipName.");
         return errors;
     }
 
@@ -212,7 +224,8 @@ public sealed record ClipperSettings(
         (CustomStyles ?? Array.Empty<CustomStyle>()).SequenceEqual(other.CustomStyles ?? Array.Empty<CustomStyle>()) &&
         (Presets ?? Array.Empty<Preset>()).SequenceEqual(other.Presets ?? Array.Empty<Preset>()) &&
         DefaultPresetId == other.DefaultPresetId && MaxConcurrentJobs == other.MaxConcurrentJobs &&
-        CrfX264 == other.CrfX264 && CrfX265 == other.CrfX265 && CrfAv1 == other.CrfAv1 && FfmpegPath == other.FfmpegPath;
+        CrfX264 == other.CrfX264 && CrfX265 == other.CrfX265 && CrfAv1 == other.CrfAv1 && FfmpegPath == other.FfmpegPath &&
+        AutoSegments == other.AutoSegments && SegmentTitleSource == other.SegmentTitleSource;
 
     public override int GetHashCode()
     {
@@ -221,6 +234,7 @@ public sealed record ClipperSettings(
         foreach (var s in CustomStyles ?? Array.Empty<CustomStyle>()) h.Add(s);
         foreach (var p in Presets ?? Array.Empty<Preset>()) h.Add(p);
         h.Add(DefaultPresetId); h.Add(MaxConcurrentJobs); h.Add(CrfX264); h.Add(CrfX265); h.Add(CrfAv1); h.Add(FfmpegPath);
+        h.Add(AutoSegments); h.Add(SegmentTitleSource);
         return h.ToHashCode();
     }
 }
