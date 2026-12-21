@@ -37,7 +37,9 @@ public sealed class ClipperExtension : FullExtensionBase
         services.AddSingleton(_ => new SettingsService(() => new CoveSettingsStorage(() => Store)));
         services.AddSingleton<ConcurrencyGate>();
         // Tag segments for exported clips. Singleton: it opens its own scope per write (the job outlives the request).
-        services.AddSingleton<IClipSegmentWriter>(sp => new CoveClipSegmentWriter(sp.GetRequiredService<IExtensionServiceScopeFactory>()));
+        services.AddSingleton<CoveVideoTagger>(sp => new CoveVideoTagger(sp.GetRequiredService<IExtensionServiceScopeFactory>()));
+        services.AddSingleton<IClipSegmentWriter>(sp => new CoveClipSegmentWriter(
+            sp.GetRequiredService<IExtensionServiceScopeFactory>(), sp.GetRequiredService<SettingsService>(), sp.GetRequiredService<CoveVideoTagger>()));
         services.AddScoped<ClipperJobService>();
     }
 
@@ -118,6 +120,13 @@ public sealed class ClipperExtension : FullExtensionBase
                 ClipperIds.ApiBase + "/settings",
                 async ([FromServices] SettingsService settings, CancellationToken ct) => Results.Ok(await settings.GetAsync(ct)))
             .RequireCovePermission(Permissions.VideosRead);
+
+        // Puts the video tag on every video that already has a Clipper segment (a button in settings).
+        endpoints.MapPost(
+                ClipperIds.ApiBase + "/tag-videos",
+                async ([FromServices] SettingsService settings, [FromServices] CoveVideoTagger tagger, CancellationToken ct) =>
+                    Results.Ok(await tagger.TagExistingAsync((await settings.GetAsync(ct)).VideoTagName, ct)))
+            .RequireCovePermission(Permissions.SegmentsRead, Permissions.VideosWrite, Permissions.TagsWrite);
 
         endpoints.MapPut(
                 ClipperIds.ApiBase + "/settings",

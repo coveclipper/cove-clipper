@@ -1,4 +1,4 @@
-# Push a tag like v0.1.0 to build com.coveclipper.clipper-<version>.zip and attach it to a GitHub release.
+# Push a tag like v0.1.0 to build clipper-<version>.zip and attach it to a GitHub release.
 # The tag must match "version" in src/Clipper/extension.json.
 name: Release
 on:

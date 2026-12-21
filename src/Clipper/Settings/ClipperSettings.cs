@@ -73,6 +73,24 @@ public sealed record ClipperSettings(
     /// </summary>
     public string SegmentTitleSource { get; init; } = "none";
 
+    /// <summary>Also put a video tag (<see cref="VideoTagName"/>) on every video that gets a Clipper segment. Off by default.</summary>
+    public bool TagVideos { get; init; }
+
+    public const string DefaultVideoTagName = "cove-clipper_video";
+    public const int MaxVideoTagNameLength = 100;
+
+    /// <summary>Name of that video tag. The user can change it to anything.</summary>
+    public string VideoTagName { get; init; } = DefaultVideoTagName;
+
+    /// <summary>Which segments "Load from segments" brings in, by who made them. Clipper's own are on by default.</summary>
+    public bool LoadFromClipper { get; init; } = true;
+    /// <summary>Segments made by hand in Cove (provider "User").</summary>
+    public bool LoadFromUser { get; init; }
+    /// <summary>Segments made by other extensions.</summary>
+    public bool LoadFromOtherExtensions { get; init; }
+    /// <summary>Segments from anywhere else (imports and so on).</summary>
+    public bool LoadFromOther { get; init; }
+
     public static readonly string[] SegmentTitleSources = { "none", "filename", "clipName" };
 
     /// <summary>Full path to an ffmpeg executable to use instead of the one Cove provides. Empty = automatic.</summary>
@@ -128,6 +146,11 @@ public sealed record ClipperSettings(
             if (crf is { } v && (v < 0 || v > Preset.MaxCrf(codec)))
                 errors.Add($"Default quality (CRF) for {codec} must be between 0 and {Preset.MaxCrf(codec)}.");
         errors.AddRange(ValidateFfmpegPath(FfmpegPath));
+        var tagName = VideoTagName?.Trim() ?? "";
+        if (tagName.Length == 0) errors.Add("The video tag name cannot be empty.");
+        else if (tagName.Length > MaxVideoTagNameLength) errors.Add($"The video tag name is too long (at most {MaxVideoTagNameLength} characters).");
+        else if (tagName.Any(char.IsControl)) errors.Add("The video tag name contains control characters.");
+        if (!(LoadFromClipper || LoadFromUser || LoadFromOtherExtensions || LoadFromOther)) errors.Add("Choose at least one source for Load from segments.");
         if (!SegmentTitleSources.Contains(SegmentTitleSource)) errors.Add("Default segment title must be none, filename or clipName.");
         return errors;
     }
@@ -213,6 +236,7 @@ public sealed record ClipperSettings(
     {
         OutputFolder = OutputFolder.Trim(),
         FfmpegPath = FfmpegPath.Trim(),
+        VideoTagName = (VideoTagName ?? "").Trim(),
         Presets = (Presets ?? Array.Empty<Preset>()).Select(p => p.Cleaned()).ToList(),
         CustomStyles = (CustomStyles ?? Array.Empty<CustomStyle>()).Select(s => s with { Name = s.Name.Trim() }).ToList(),
     };
@@ -225,7 +249,10 @@ public sealed record ClipperSettings(
         (Presets ?? Array.Empty<Preset>()).SequenceEqual(other.Presets ?? Array.Empty<Preset>()) &&
         DefaultPresetId == other.DefaultPresetId && MaxConcurrentJobs == other.MaxConcurrentJobs &&
         CrfX264 == other.CrfX264 && CrfX265 == other.CrfX265 && CrfAv1 == other.CrfAv1 && FfmpegPath == other.FfmpegPath &&
-        AutoSegments == other.AutoSegments && SegmentTitleSource == other.SegmentTitleSource;
+        AutoSegments == other.AutoSegments && SegmentTitleSource == other.SegmentTitleSource &&
+        LoadFromClipper == other.LoadFromClipper && LoadFromUser == other.LoadFromUser &&
+        LoadFromOtherExtensions == other.LoadFromOtherExtensions && LoadFromOther == other.LoadFromOther &&
+        TagVideos == other.TagVideos && VideoTagName == other.VideoTagName;
 
     public override int GetHashCode()
     {
@@ -235,6 +262,8 @@ public sealed record ClipperSettings(
         foreach (var p in Presets ?? Array.Empty<Preset>()) h.Add(p);
         h.Add(DefaultPresetId); h.Add(MaxConcurrentJobs); h.Add(CrfX264); h.Add(CrfX265); h.Add(CrfAv1); h.Add(FfmpegPath);
         h.Add(AutoSegments); h.Add(SegmentTitleSource);
+        h.Add(LoadFromClipper); h.Add(LoadFromUser); h.Add(LoadFromOtherExtensions); h.Add(LoadFromOther);
+        h.Add(TagVideos); h.Add(VideoTagName);
         return h.ToHashCode();
     }
 }

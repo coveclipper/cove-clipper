@@ -226,4 +226,28 @@ public class SettingsTests
         Assert.NotEmpty((ClipperSettings.Default with { SegmentTitleSource = "title" }).Validate());
         Assert.NotEqual(ClipperSettings.Default, ClipperSettings.Default with { AutoSegments = true });
     }
+
+    [Fact]
+    public void Load_from_segments_defaults_to_Clipper_only_and_needs_one_source()
+    {
+        var d = ClipperSettings.Default;
+        Assert.True(d.LoadFromClipper);
+        Assert.False(d.LoadFromUser || d.LoadFromOtherExtensions || d.LoadFromOther);
+        Assert.Empty(d.Validate());
+        Assert.NotEmpty((d with { LoadFromClipper = false }).Validate());
+        Assert.Empty((d with { LoadFromClipper = false, LoadFromUser = true }).Validate());
+        Assert.NotEqual(d, d with { LoadFromOther = true });
+    }
+
+    [Fact]
+    public void Video_tagging_is_off_by_default_and_the_tag_name_is_checked()
+    {
+        var d = ClipperSettings.Default;
+        Assert.False(d.TagVideos);
+        Assert.Equal("cove-clipper_video", d.VideoTagName);
+        Assert.Empty((d with { TagVideos = true, VideoTagName = "Clipped by me" }).Validate());
+        Assert.NotEmpty((d with { VideoTagName = "  " }).Validate());
+        Assert.NotEmpty((d with { VideoTagName = new string('x', 101) }).Validate());
+        Assert.Equal("my tag", (d with { VideoTagName = "  my tag " }).Cleaned().VideoTagName);
+    }
 }

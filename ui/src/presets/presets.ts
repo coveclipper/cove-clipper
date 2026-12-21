@@ -50,7 +50,17 @@ export interface GlobalSettings {
   autoSegments: boolean;
   /** Title of a segment whose "Segment title" box is blank. */
   segmentTitleSource: SegmentTitleSource;
+  /** Which segments "Load from segments" brings in (at least one is on). */
+  loadFromClipper: boolean;
+  loadFromUser: boolean;
+  loadFromOtherExtensions: boolean;
+  loadFromOther: boolean;
+  /** Also put a video tag on every video that gets a Clipper segment (off by default). */
+  tagVideos: boolean;
+  videoTagName: string;
 }
+
+export const DEFAULT_VIDEO_TAG = "cove-clipper_video";
 
 export const DEFAULT_GLOBAL: GlobalSettings = {
   outputFolder: "",
@@ -63,6 +73,12 @@ export const DEFAULT_GLOBAL: GlobalSettings = {
   ffmpegPath: "",
   autoSegments: false,
   segmentTitleSource: "none",
+  loadFromClipper: true,
+  loadFromUser: false,
+  loadFromOtherExtensions: false,
+  loadFromOther: false,
+  tagVideos: false,
+  videoTagName: DEFAULT_VIDEO_TAG,
 };
 
 /** The three presets a fresh install starts with (ids and names match the server). */
@@ -140,6 +156,9 @@ export function normalizeGlobal(raw: unknown): GlobalSettings {
     ffmpegPath: str(r.ffmpegPath).trim(),
     autoSegments: r.autoSegments === true,
     segmentTitleSource: isSegmentTitleSource(r.segmentTitleSource) ? r.segmentTitleSource : "none",
+    ...loadSources(r),
+    tagVideos: r.tagVideos === true,
+    videoTagName: str(r.videoTagName).trim().slice(0, 100) || DEFAULT_VIDEO_TAG,
   };
 }
 
@@ -248,4 +267,15 @@ export function presetNameProblem(name: string, presets: readonly Preset[], id: 
   if (trimmed.length > MAX_PRESET_NAME) return `The name can have at most ${MAX_PRESET_NAME} characters.`;
   if (presets.some((p) => p.id !== id && p.name.trim().toLowerCase() === trimmed.toLowerCase())) return "Another preset already has this name.";
   return null;
+}
+
+/** Reads the four "load from" switches; if none is on (damaged data), falls back to Clipper only. */
+function loadSources(r: Record<string, unknown>) {
+  const s = {
+    loadFromClipper: r.loadFromClipper !== false,
+    loadFromUser: r.loadFromUser === true,
+    loadFromOtherExtensions: r.loadFromOtherExtensions === true,
+    loadFromOther: r.loadFromOther === true,
+  };
+  return Object.values(s).some(Boolean) ? s : { ...s, loadFromClipper: true };
 }

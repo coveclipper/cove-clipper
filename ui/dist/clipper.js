@@ -752,6 +752,7 @@ var MAX_PRESETS = 50;
 var MAX_PRESET_NAME = 60;
 var MIN_CONCURRENT_JOBS = 1;
 var MAX_CONCURRENT_JOBS = 4;
+var DEFAULT_VIDEO_TAG = "cove-clipper_video";
 var DEFAULT_GLOBAL = {
   outputFolder: "",
   collisionPolicy: "addNumber",
@@ -762,7 +763,13 @@ var DEFAULT_GLOBAL = {
   crfAv1: null,
   ffmpegPath: "",
   autoSegments: false,
-  segmentTitleSource: "none"
+  segmentTitleSource: "none",
+  loadFromClipper: true,
+  loadFromUser: false,
+  loadFromOtherExtensions: false,
+  loadFromOther: false,
+  tagVideos: false,
+  videoTagName: DEFAULT_VIDEO_TAG
 };
 var BUILT_IN_PRESETS = [
   { id: "builtin-quick", name: "Quick share: x264 480p", mode: "reencode", codec: "x264", resolution: "480p", crf: null, outputFolder: "", template: DEFAULT_TEMPLATE },
@@ -825,7 +832,10 @@ function normalizeGlobal(raw) {
     crfAv1: crfOrNull(r.crfAv1),
     ffmpegPath: str(r.ffmpegPath).trim(),
     autoSegments: r.autoSegments === true,
-    segmentTitleSource: isSegmentTitleSource(r.segmentTitleSource) ? r.segmentTitleSource : "none"
+    segmentTitleSource: isSegmentTitleSource(r.segmentTitleSource) ? r.segmentTitleSource : "none",
+    ...loadSources(r),
+    tagVideos: r.tagVideos === true,
+    videoTagName: str(r.videoTagName).trim().slice(0, 100) || DEFAULT_VIDEO_TAG
   };
 }
 function presetToOptions(preset, global) {
@@ -903,6 +913,15 @@ function presetNameProblem(name, presets, id) {
   if (trimmed.length > MAX_PRESET_NAME) return `The name can have at most ${MAX_PRESET_NAME} characters.`;
   if (presets.some((p) => p.id !== id && p.name.trim().toLowerCase() === trimmed.toLowerCase())) return "Another preset already has this name.";
   return null;
+}
+function loadSources(r) {
+  const s = {
+    loadFromClipper: r.loadFromClipper !== false,
+    loadFromUser: r.loadFromUser === true,
+    loadFromOtherExtensions: r.loadFromOtherExtensions === true,
+    loadFromOther: r.loadFromOther === true
+  };
+  return Object.values(s).some(Boolean) ? s : { ...s, loadFromClipper: true };
 }
 
 // src/presets/presetsStore.ts
@@ -1253,20 +1272,34 @@ function subscribeClipLists(listener) {
 
 // src/clips/segmentsApi.ts
 import { extensionFetch as extensionFetch2 } from "@cove/runtime/api";
-function segmentsToClips(json) {
+
+// src/clips/segmentSources.ts
+function sourceGroup(sourceKey) {
+  if (sourceKey === "ext:community.clipper") return "loadFromClipper";
+  if (sourceKey === "user") return "loadFromUser";
+  return typeof sourceKey === "string" && sourceKey.startsWith("ext:") ? "loadFromOtherExtensions" : "loadFromOther";
+}
+function segmentsToClips(json, sources2) {
   const found = /* @__PURE__ */ new Map();
+  let skipped = 0;
   for (const s of Array.isArray(json) ? json : []) {
     const start = s?.startSec, end = s?.endSec;
     if (typeof start !== "number" || typeof end !== "number" || !(end > start)) continue;
+    if (!sources2[sourceGroup(s.sourceKey)]) {
+      skipped++;
+      continue;
+    }
     const title = typeof s.title === "string" ? s.title.slice(0, 200) : "";
     if (!found.get(`${start}:${end}`)?.segmentTitle) found.set(`${start}:${end}`, { name: "", segmentTitle: title, in: start, out: end });
   }
-  return [...found.values()].sort((a, b) => a.in - b.in || a.out - b.out);
+  return { clips: [...found.values()].sort((a, b) => a.in - b.in || a.out - b.out), skipped };
 }
-async function loadVideoSegments(videoId) {
+
+// src/clips/segmentsApi.ts
+async function loadVideoSegments(videoId, sources2) {
   const res = await extensionFetch2(`/api/videos/${videoId}/segments`);
   if (!res.ok) throw new Error(`Could not load segments (HTTP ${res.status}).`);
-  return segmentsToClips(await res.json());
+  return segmentsToClips(await res.json(), sources2);
 }
 async function saveSegmentsOnly(videoId, clips) {
   const res = await extensionFetch2(`/api/ext/community.clipper/videos/${videoId}/segments`, {
@@ -1277,6 +1310,12 @@ async function saveSegmentsOnly(videoId, clips) {
   if (!res.ok) throw new Error(res.status === 403 ? "You don't have permission to write segments." : `Could not save segments (HTTP ${res.status}).`);
   const r = await res.json();
   return `${r.created} segment(s) saved, ${r.skipped} already there.`;
+}
+async function tagExistingVideos() {
+  const res = await extensionFetch2("/api/ext/community.clipper/tag-videos", { method: "POST" });
+  if (!res.ok) throw new Error(res.status === 403 ? "You don't have permission to tag videos." : `Could not tag videos (HTTP ${res.status}).`);
+  const r = await res.json();
+  return `${r.tagged} video(s) tagged, ${r.alreadyTagged} already had the tag${r.missing ? `, ${r.missing} could not be found` : ""}.`;
 }
 
 // src/clips/ClipRowEditor.tsx
@@ -1454,10 +1493,11 @@ function ClipListEditor({ videoId, duration, currentTime, onSeek, feedback, acti
     work().then(setNote, (e) => setNote(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false));
   };
   const loadSegments = () => run(async () => {
-    const clips = await loadVideoSegments(videoId);
-    if (clips.length === 0) return "This video has no segments with a length.";
+    const { clips, skipped } = await loadVideoSegments(videoId, global);
+    const other = skipped > 0 ? ` ${skipped} from other sources skipped (change the sources in Clipper settings).` : "";
+    if (clips.length === 0) return `No segments from your chosen sources.${other}`;
     dispatch({ type: "load", clips });
-    return "Segments loaded as clips.";
+    return `Loaded ${clips.length} segment(s) as clips.${other}`;
   });
   const ready = state.rows.filter((r) => r.in !== null && r.out !== null && r.out > r.in);
   const saveSegments = () => run(() => saveSegmentsOnly(videoId, ready.map((r) => ({ name: r.name.trim(), in: r.in, out: r.out, segmentTitle: r.segmentTitle.trim() }))));
@@ -1906,6 +1946,12 @@ function buildSettingsBody(s) {
     ffmpegPath: s.global.ffmpegPath.trim(),
     autoSegments: s.global.autoSegments,
     segmentTitleSource: s.global.segmentTitleSource,
+    loadFromClipper: s.global.loadFromClipper,
+    loadFromUser: s.global.loadFromUser,
+    loadFromOtherExtensions: s.global.loadFromOtherExtensions,
+    loadFromOther: s.global.loadFromOther,
+    tagVideos: s.global.tagVideos,
+    videoTagName: s.global.videoTagName,
     customStyles: s.styles,
     defaultPresetId: s.defaultPresetId,
     presets: s.presets.map((p) => ({
@@ -3605,7 +3651,7 @@ function StyleManager({ styles, onStylesChange, template, onUse }) {
 }
 
 // src/version.ts
-var VERSION = "0.5.3";
+var VERSION = "0.7.1";
 
 // src/settings/backup.ts
 var BACKUP_FORMAT = "clipper-settings";
@@ -3674,7 +3720,7 @@ function parseBackup(text) {
 
 // src/settings/ClipperSettings.tsx
 import { jsx as jsx15, jsxs as jsxs14 } from "@cove/runtime/react-jsx-runtime";
-var EMPTY = { global: { outputFolder: "", collisionPolicy: "addNumber", nameBase: "source", maxConcurrentJobs: 1, crfX264: null, crfX265: null, crfAv1: null, ffmpegPath: "", autoSegments: false, segmentTitleSource: "none" }, styles: [], presets: [], defaultPresetId: "" };
+var EMPTY = { global: { outputFolder: "", collisionPolicy: "addNumber", nameBase: "source", maxConcurrentJobs: 1, crfX264: null, crfX265: null, crfAv1: null, ffmpegPath: "", autoSegments: false, segmentTitleSource: "none", loadFromClipper: true, loadFromUser: false, loadFromOtherExtensions: false, loadFromOther: false, tagVideos: false, videoTagName: "cove-clipper_video" }, styles: [], presets: [], defaultPresetId: "" };
 var sameDraft = (a, b) => a.presets.length === 0 || b.presets.length === 0 ? a.presets.length === b.presets.length : JSON.stringify(buildSettingsBody(a)) === JSON.stringify(buildSettingsBody(b));
 var crfText = (v) => v === null ? "" : String(v);
 var parseCrf = (text, previous) => {
@@ -3721,6 +3767,8 @@ function ClipperSettings() {
   const nameProblem = selected ? presetNameProblem(selected.name, draft.presets, selected.id) : null;
   const anyNameProblem = draft.presets.some((p) => presetNameProblem(p.name, draft.presets, p.id) !== null);
   const dirty2 = !sameDraft(draft, saved);
+  const [tagging, setTagging] = useState14(false);
+  const [tagNote, setTagNote] = useState14("");
   const editorValue = selected ? { ...presetToOptions(selected, draft.global), outputFolder: selected.outputFolder } : null;
   const onEditor = (patch) => {
     if (!selected || !editorValue) return;
@@ -3846,7 +3894,61 @@ function ClipperSettings() {
         'A title typed in the "Segment title" box under a clip always wins; this is used when the box is blank. To put the title in file names, add',
         " {{segment-title}} ",
         'to the template (or pick the "With segment title" style). With "Clip filename", a blank box adds nothing to the file name.'
-      ] })
+      ] }),
+      /* @__PURE__ */ jsx15("h4", { className: "clipper-subtitle", children: "Load from segments uses" }),
+      [
+        ["loadFromClipper", "Clipper's own segments"],
+        ["loadFromUser", "Segments I made in Cove (provider User)"],
+        ["loadFromOtherExtensions", "Segments from other extensions"],
+        ["loadFromOther", "Everything else (imports and so on)"]
+      ].map(([key2, label]) => /* @__PURE__ */ jsxs14("label", { className: "clipper-check-row", children: [
+        /* @__PURE__ */ jsx15(
+          "input",
+          {
+            type: "checkbox",
+            checked: draft.global[key2],
+            disabled: draft.global[key2] && !["loadFromClipper", "loadFromUser", "loadFromOtherExtensions", "loadFromOther"].some((k) => k !== key2 && draft.global[k]),
+            onChange: (e) => setGlobal({ [key2]: e.target.checked })
+          }
+        ),
+        label
+      ] }, key2)),
+      /* @__PURE__ */ jsx15("h4", { className: "clipper-subtitle", children: "Video tag" }),
+      /* @__PURE__ */ jsxs14("label", { className: "clipper-check-row", children: [
+        /* @__PURE__ */ jsx15("input", { type: "checkbox", checked: draft.global.tagVideos, onChange: (e) => setGlobal({ tagVideos: e.target.checked }) }),
+        "Also tag each video that gets a Clipper segment"
+      ] }),
+      /* @__PURE__ */ jsxs14("div", { className: "clipper-option-row", children: [
+        /* @__PURE__ */ jsx15("label", { className: "clipper-option-label", htmlFor: "clipper-video-tag", children: "Tag name" }),
+        /* @__PURE__ */ jsx15(
+          "input",
+          {
+            id: "clipper-video-tag",
+            type: "text",
+            className: "clipper-input",
+            maxLength: 100,
+            value: draft.global.videoTagName,
+            onChange: (e) => setGlobal({ videoTagName: e.target.value })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsx15("div", { className: "clipper-job-actions", children: /* @__PURE__ */ jsx15(
+        "button",
+        {
+          type: "button",
+          className: "clipper-button",
+          disabled: dirty2 || tagging || !saved.global.videoTagName.trim(),
+          title: dirty2 ? "Save your changes first; this uses the saved tag name." : "Adds the tag to every video that already has a Clipper segment.",
+          onClick: () => {
+            setTagging(true);
+            setTagNote("");
+            tagExistingVideos().then(setTagNote, (e) => setTagNote(e instanceof Error ? e.message : String(e))).finally(() => setTagging(false));
+          },
+          children: "Tag existing clipped videos"
+        }
+      ) }),
+      tagNote && /* @__PURE__ */ jsx15("p", { className: "clipper-small clipper-secondary", role: "status", children: tagNote }),
+      /* @__PURE__ */ jsx15("p", { className: "clipper-small clipper-muted", children: "Lets you filter the Videos list by this tag. Changing the name later does not remove the old tag from videos; use the button to apply the new one." })
     ] }),
     /* @__PURE__ */ jsxs14("section", { className: "clipper-section", "aria-label": "Presets", children: [
       /* @__PURE__ */ jsxs14("div", { className: "clipper-section-head", children: [
@@ -4058,7 +4160,7 @@ function ClipperSettings() {
       ] })
     ] }),
     /* @__PURE__ */ jsxs14("div", { className: "clipper-savebar", role: "group", "aria-label": "Save settings", children: [
-      /* @__PURE__ */ jsx15("button", { type: "button", className: "clipper-button", "data-variant": "primary", disabled: !dirty2 || anyNameProblem || save.status === "saving", onClick: onSave, children: save.status === "saving" ? "Saving\u2026" : "Save" }),
+      /* @__PURE__ */ jsx15("button", { type: "button", className: "clipper-button", "data-variant": "primary", disabled: !dirty2 || anyNameProblem || !draft.global.videoTagName.trim() || save.status === "saving", onClick: onSave, children: save.status === "saving" ? "Saving\u2026" : "Save" }),
       /* @__PURE__ */ jsx15(
         "button",
         {

@@ -1,7 +1,7 @@
 {
   "id": "community.clipper",
   "name": "Clipper",
-  "version": "0.5.3",
+  "version": "0.7.1",
   "description": "Mark in/out points on a video and export clips as background jobs.",
   "author": "Clipper contributors",
   "url": "",

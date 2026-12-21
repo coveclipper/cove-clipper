@@ -53,10 +53,11 @@ export function ClipListEditor({ videoId, duration, currentTime, onSeek, feedbac
   };
   const loadSegments = () =>
     run(async () => {
-      const clips = await loadVideoSegments(videoId);
-      if (clips.length === 0) return "This video has no segments with a length.";
+      const { clips, skipped } = await loadVideoSegments(videoId, global);
+      const other = skipped > 0 ? ` ${skipped} from other sources skipped (change the sources in Clipper settings).` : "";
+      if (clips.length === 0) return `No segments from your chosen sources.${other}`;
       dispatch({ type: "load", clips });
-      return "Segments loaded as clips.";
+      return `Loaded ${clips.length} segment(s) as clips.${other}`;
     });
   const ready = state.rows.filter((r) => r.in !== null && r.out !== null && r.out > r.in);
   const saveSegments = () =>

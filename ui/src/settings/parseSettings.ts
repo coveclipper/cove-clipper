@@ -43,6 +43,12 @@ export function buildSettingsBody(s: Pick<LoadedSettings, "global" | "styles" | 
     ffmpegPath: s.global.ffmpegPath.trim(),
     autoSegments: s.global.autoSegments,
     segmentTitleSource: s.global.segmentTitleSource,
+    loadFromClipper: s.global.loadFromClipper,
+    loadFromUser: s.global.loadFromUser,
+    loadFromOtherExtensions: s.global.loadFromOtherExtensions,
+    loadFromOther: s.global.loadFromOther,
+    tagVideos: s.global.tagVideos,
+    videoTagName: s.global.videoTagName,
     customStyles: s.styles,
     defaultPresetId: s.defaultPresetId,
     presets: s.presets.map((p) => ({

@@ -23,6 +23,7 @@ import {
   type Preset,
 } from "../presets/presets.ts";
 import { isSegmentTitleSource, SEGMENT_TITLE_CHOICES } from "../clips/segmentTitle.ts";
+import { tagExistingVideos } from "../clips/segmentsApi.ts";
 import { VERSION } from "../version.ts";
 import { clearRecentFolders } from "../folders/recentFolders.ts";
 import { backupFileName, buildBackup, parseBackup, MAX_BACKUP_BYTES, type ParsedBackup } from "./backup.ts";
@@ -34,7 +35,7 @@ type Load = { status: "loading" } | { status: "error"; message: string } | { sta
 type Save = { status: "idle" } | { status: "saving" } | { status: "saved" } | { status: "error"; errors: string[] };
 type Draft = Pick<LoadedSettings, "global" | "styles" | "presets" | "defaultPresetId">;
 
-const EMPTY: Draft = { global: { outputFolder: "", collisionPolicy: "addNumber", nameBase: "source", maxConcurrentJobs: 1, crfX264: null, crfX265: null, crfAv1: null, ffmpegPath: "", autoSegments: false, segmentTitleSource: "none" }, styles: [], presets: [], defaultPresetId: "" };
+const EMPTY: Draft = { global: { outputFolder: "", collisionPolicy: "addNumber", nameBase: "source", maxConcurrentJobs: 1, crfX264: null, crfX265: null, crfAv1: null, ffmpegPath: "", autoSegments: false, segmentTitleSource: "none", loadFromClipper: true, loadFromUser: false, loadFromOtherExtensions: false, loadFromOther: false, tagVideos: false, videoTagName: "cove-clipper_video" }, styles: [], presets: [], defaultPresetId: "" };
 
 const sameDraft = (a: Draft, b: Draft) =>
   a.presets.length === 0 || b.presets.length === 0
@@ -95,6 +96,8 @@ export function ClipperSettings() {
   const nameProblem = selected ? presetNameProblem(selected.name, draft.presets, selected.id) : null;
   const anyNameProblem = draft.presets.some((p) => presetNameProblem(p.name, draft.presets, p.id) !== null);
   const dirty = !sameDraft(draft, saved);
+  const [tagging, setTagging] = useState(false);
+  const [tagNote, setTagNote] = useState("");
 
   const editorValue = selected ? { ...presetToOptions(selected, draft.global), outputFolder: selected.outputFolder } : null;
   const onEditor = (patch: Partial<ExportOptions>) => {
@@ -237,6 +240,51 @@ export function ClipperSettings() {
           A title typed in the "Segment title" box under a clip always wins; this is used when the box is blank. To put the title in file names, add
           {" {{segment-title}} "}to the template (or pick the "With segment title" style). With "Clip filename", a blank box adds nothing to the file name.
         </p>
+        <h4 className="clipper-subtitle">Load from segments uses</h4>
+        {(
+          [
+            ["loadFromClipper", "Clipper's own segments"],
+            ["loadFromUser", "Segments I made in Cove (provider User)"],
+            ["loadFromOtherExtensions", "Segments from other extensions"],
+            ["loadFromOther", "Everything else (imports and so on)"],
+          ] as const
+        ).map(([key, label]) => (
+          <label key={key} className="clipper-check-row">
+            <input
+              type="checkbox"
+              checked={draft.global[key]}
+              // The last remaining source cannot be switched off.
+              disabled={draft.global[key] && !(["loadFromClipper", "loadFromUser", "loadFromOtherExtensions", "loadFromOther"] as const).some((k) => k !== key && draft.global[k])}
+              onChange={(e) => setGlobal({ [key]: e.target.checked })}
+            />
+            {label}
+          </label>
+        ))}
+        <h4 className="clipper-subtitle">Video tag</h4>
+        <label className="clipper-check-row">
+          <input type="checkbox" checked={draft.global.tagVideos} onChange={(e) => setGlobal({ tagVideos: e.target.checked })} />
+          Also tag each video that gets a Clipper segment
+        </label>
+        <div className="clipper-option-row">
+          <label className="clipper-option-label" htmlFor="clipper-video-tag">Tag name</label>
+          <input id="clipper-video-tag" type="text" className="clipper-input" maxLength={100} value={draft.global.videoTagName}
+            onChange={(e) => setGlobal({ videoTagName: e.target.value })} />
+        </div>
+        <div className="clipper-job-actions">
+          <button type="button" className="clipper-button" disabled={dirty || tagging || !saved.global.videoTagName.trim()}
+            title={dirty ? "Save your changes first; this uses the saved tag name." : "Adds the tag to every video that already has a Clipper segment."}
+            onClick={() => {
+              setTagging(true);
+              setTagNote("");
+              tagExistingVideos().then(setTagNote, (e: unknown) => setTagNote(e instanceof Error ? e.message : String(e))).finally(() => setTagging(false));
+            }}>
+            Tag existing clipped videos
+          </button>
+        </div>
+        {tagNote && <p className="clipper-small clipper-secondary" role="status">{tagNote}</p>}
+        <p className="clipper-small clipper-muted">
+          Lets you filter the Videos list by this tag. Changing the name later does not remove the old tag from videos; use the button to apply the new one.
+        </p>
       </section>
 
       <section className="clipper-section" aria-label="Presets">
@@ -378,7 +426,7 @@ export function ClipperSettings() {
       </section>
 
       <div className="clipper-savebar" role="group" aria-label="Save settings">
-        <button type="button" className="clipper-button" data-variant="primary" disabled={!dirty || anyNameProblem || save.status === "saving"} onClick={onSave}>
+        <button type="button" className="clipper-button" data-variant="primary" disabled={!dirty || anyNameProblem || !draft.global.videoTagName.trim() || save.status === "saving"} onClick={onSave}>
           {save.status === "saving" ? "Saving…" : "Save"}
         </button>
         <button type="button" className="clipper-button" disabled={!dirty || save.status === "saving"}

@@ -5,7 +5,7 @@ A Cove extension (`community.clipper`) for cutting clips out of a video. Mark In
 ## Install
 
 1. Download `com.coveclipper.clipper-<version>.zip` from the Releases page of this repository, or build it yourself (see `BUILDING.md`).
-2. In Cove: Settings -> Extensions -> Discover -> ⋯ -> **Install from ZIP**, pick the ZIP you downloaded. Reinstall the ZIP after every update.
+2. In Cove: Settings -> Extensions -> Discover -> ⋯ -> **Install from ZIP**, pick `clipper.zip`. Reinstall the ZIP after every update.
 3. Check that ffmpeg is found: while logged in to Cove, open `/api/ext/community.clipper/capabilities`. It lists the codecs your ffmpeg supports. If ffmpeg is not found, set its full path under Settings -> Extensions -> Clipper (the file must be named `ffmpeg` or `ffmpeg.exe`).
 
 ## Using it
@@ -19,7 +19,7 @@ Your clip rows are kept per video in your browser's local storage, so they survi
 
 ### More tools
 
-**Load from segments** adds the video's segments as clip rows. **Save as segments only** creates segments without exporting. **Loop preview** replays a row's range. **Reuse clips** on a finished job (Jobs tab) adds its clips back to that video's drafts.
+**Load from segments** adds the video's segments as clip rows. By default it takes only Clipper's own; choose other sources in Clipper settings (Cove segments). **Save as segments only** creates segments without exporting. **Loop preview** replays a row's range. **Reuse clips** on a finished job (Jobs tab) adds its clips back to that video's drafts.
 
 ### Hotkeys
 
@@ -48,6 +48,8 @@ Off by default. Turn on **Create a segment for every exported clip** under Setti
 **In file names.** Use `{{segment-title}}`, for example `{{name}}_{{in}}-{{out}}_{{segment-title}}` (the "With segment title" style). A blank title also drops the `_`, `-` or space just before it. A blank box with "Clip filename" adds nothing to the file name.
 
 Failed or skipped clips get no segment. A segment with the same times is not repeated unless it has a new, different title. An account without `segments.write` still exports clips, with a warning on the job. If a segment does not show at once, reload the page.
+
+**Video tag.** Cove's Videos list cannot filter by who made a segment. Under Settings -> Clipper -> Cove segments -> Video tag you can have Clipper also tag each video that gets a segment (default name `cove-clipper_video`, editable). **Tag existing clipped videos** applies it to videos that already have Clipper segments. Changing the name later does not remove the old tag. Filter the Videos list by the tag, and combine it with other criteria.
 
 ## Options
 

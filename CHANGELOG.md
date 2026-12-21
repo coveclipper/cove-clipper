@@ -2,6 +2,19 @@
 
 All notable changes to Clipper. The version is set in `src/Clipper/extension.json` and shown on Clipper's settings page. Newest first.
 
+## 0.7.1
+### Fixed
+- 0.7.0 did not build (a missing `using` line in the segment writer). No other change.
+
+## 0.7.0
+### Added
+- **Video tag.** Optional (off by default): every video that gets a Clipper segment also gets a normal tag, so the Videos list can be filtered by it, including together with other criteria such as "has segments from another source". The default name is `cove-clipper_video`, and you can change it to anything in Clipper settings (Cove segments -> Video tag).
+- **Tag existing clipped videos** button in settings: puts the tag on every video that already has a Clipper segment.
+
+## 0.6.0
+### Added
+- **Choose where "Load from segments" gets its segments.** In Clipper's settings (Cove segments), tick any of: Clipper's own segments (the default), segments you made in Cove (User), segments from other extensions, and everything else. Before, it loaded every segment on the video. When some are skipped, the message under the button says how many.
+
 ## 0.5.3
 ### Fixed
 - The In and Out boxes cut off the milliseconds (for example `00:22:39.604`) in a narrow panel. Each box now keeps room for a full `00:00:00.000`, and Out moves under In when space is tight, so frame nudges give instant, readable feedback.
