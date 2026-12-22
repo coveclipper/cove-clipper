@@ -19,13 +19,14 @@ public static class ClipSegments
     public const string TagName = "cove-clipper_segment";
 
     /// <summary>
-    /// Source key of the segments. Cove lists keys starting with <c>ext:</c> under "extensions" in its segment library filter,
-    /// so Clipper's segments can be told apart from the ones people draw by hand.
+    /// Source key of the segments, shown by Cove exactly as written. It is deliberately not tied to the extension id, so it stays the
+    /// same if the id ever changes. The <c>ext:</c> prefix puts the segments in Cove's "Extensions" source category, and Cove
+    /// shows the key as "Cove Clipper". No <c>_</c> or <c>%</c>: display rules treat them as wildcards.
     /// </summary>
-    public const string SourceKey = "ext:" + ClipperIds.ExtensionId;
+    public const string SourceKey = "ext:cove-clipper";
 
-    /// <summary>Source key written by 0.7.1 and older, before the extension id was changed to match the registry id. Read-only: never write it.</summary>
-    public const string LegacySourceKey = "ext:community.clipper";
+    /// <summary>Source keys written by 0.7.2 and older. Read-only: never write them.</summary>
+    public static readonly string[] LegacySourceKeys = ["ext:com.coveclipper.clipper", "ext:community.clipper"];
 
     /// <summary>The segment's <c>Kind</c>. A "tag" segment is the timeline occurrence of a tag (Cove requires a tag id for it).</summary>
     public const string Kind = "tag";

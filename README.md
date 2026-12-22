@@ -41,7 +41,7 @@ A "frame" is 1/30 s whatever the video's real frame rate. Clips are numbered in 
 
 ## Cove segments
 
-Off by default. Turn on **Create a segment for every exported clip** under Settings -> Extensions -> Clipper -> Cove segments, then press Save. Each successfully exported clip then gets a tag segment (`cove-clipper_segment`) with the same In and Out and no performer. Cove's built-in Default display profile hides segments under 10 seconds; to show them, add a rule in Settings -> Display Profiles (Source Key `ext:com.coveclipper.clipper`, Visible, Min Duration 0, Merge Gap 0). Segments made by 0.7.1 and older use the Source Key `ext:community.clipper`; add the same rule for it if you want those shown too.
+Off by default. Turn on **Create a segment for every exported clip** under Settings -> Extensions -> Clipper -> Cove segments, then press Save. Each successfully exported clip then gets a tag segment (`cove-clipper_segment`) with the same In and Out and no performer. Cove's built-in Default display profile hides segments under 10 seconds; to show them, add a rule in Settings -> Display Profiles (Source Key `ext:cove-clipper`, Visible, Min Duration 0, Merge Gap 0). Segments made by 0.7.2 use `ext:com.coveclipper.clipper`, and by 0.7.1 and older `ext:community.clipper`; add the same rule for those if you want them shown too.
 
 **Titles.** Text in a clip's "Segment title" box wins. A blank box uses the "Blank title" setting: No title (default), Clip filename (without extension) or Clip name.
 

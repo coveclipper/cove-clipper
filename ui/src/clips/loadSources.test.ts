@@ -4,13 +4,14 @@ import { segmentsToClips, sourceGroup } from "./segmentSources.ts";
 import { DEFAULT_GLOBAL, normalizeGlobal } from "../presets/presets.ts";
 
 const seg = (sourceKey: string, startSec: number, title = "") => ({ sourceKey, startSec, endSec: startSec + 5, title });
-const data = [seg("ext:com.coveclipper.clipper", 1, "mine"), seg("user", 10), seg("ext:ai.shots", 20), seg("stash-migration", 30)];
+const data = [seg("ext:cove-clipper", 1, "mine"), seg("user", 10), seg("ext:ai.shots", 20), seg("stash-migration", 30)];
 
 test("sources are grouped by provider", () => {
   assert.deepEqual(data.map((s) => sourceGroup(s.sourceKey)), ["loadFromClipper", "loadFromUser", "loadFromOtherExtensions", "loadFromOther"]);
 });
 
 test("segments written under the old extension id still count as Clipper's own", () => {
+  assert.equal(sourceGroup("ext:cove-clipper"), "loadFromClipper");
   assert.equal(sourceGroup("ext:community.clipper"), "loadFromClipper");
   assert.equal(sourceGroup("ext:com.coveclipper.clipper"), "loadFromClipper");
 });

@@ -42,8 +42,8 @@ public sealed class ClipSegmentTests : IDisposable
     {
         Assert.Equal("cove-clipper_segment", ClipSegments.TagName);
         Assert.Equal("tag", ClipSegments.Kind);
-        Assert.Equal("ext:com.coveclipper.clipper", ClipSegments.SourceKey);
-        Assert.Equal("ext:community.clipper", ClipSegments.LegacySourceKey);
+        Assert.Equal("ext:cove-clipper", ClipSegments.SourceKey);
+        Assert.Equal(new[] { "ext:com.coveclipper.clipper", "ext:community.clipper" }, ClipSegments.LegacySourceKeys);
         Assert.Equal("com.coveclipper.clipper", ClipperIds.ExtensionId);
     }
 

@@ -3,10 +3,12 @@ import type { GlobalSettings } from "../presets/presets.ts";
 
 export type LoadSources = Pick<GlobalSettings, "loadFromClipper" | "loadFromUser" | "loadFromOtherExtensions" | "loadFromOther">;
 
+// The current key first, then the ones written by 0.7.2 and older. Matches ClipSegments.cs.
+const CLIPPER_KEYS: unknown[] = ["ext:cove-clipper", "ext:com.coveclipper.clipper", "ext:community.clipper"];
+
 /** Which "load from" switch a segment's provider falls under. */
 export function sourceGroup(sourceKey: unknown): keyof LoadSources {
-  // 0.7.1 and older wrote segments under the old extension id; they are still Clipper's own.
-  if (sourceKey === "ext:com.coveclipper.clipper" || sourceKey === "ext:community.clipper") return "loadFromClipper";
+  if (CLIPPER_KEYS.includes(sourceKey)) return "loadFromClipper";
   if (sourceKey === "user") return "loadFromUser";
   return typeof sourceKey === "string" && sourceKey.startsWith("ext:") ? "loadFromOtherExtensions" : "loadFromOther";
 }

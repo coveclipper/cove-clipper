@@ -1,7 +1,7 @@
 {
   "id": "com.coveclipper.clipper",
   "name": "Clipper",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Cut clips from any video: mark In/Out points with hotkeys, nudge by frame or second, and export lossless or re-encoded (x264, x265, AV1) clips as background jobs. Includes presets, file name templates, optional Cove segments with titles and an optional video tag.",
   "author": "coveclipper",
   "url": "https://github.com/coveclipper/cove-clipper",

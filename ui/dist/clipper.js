@@ -1274,8 +1274,9 @@ function subscribeClipLists(listener) {
 import { extensionFetch as extensionFetch2 } from "@cove/runtime/api";
 
 // src/clips/segmentSources.ts
+var CLIPPER_KEYS = ["ext:cove-clipper", "ext:com.coveclipper.clipper", "ext:community.clipper"];
 function sourceGroup(sourceKey) {
-  if (sourceKey === "ext:com.coveclipper.clipper" || sourceKey === "ext:community.clipper") return "loadFromClipper";
+  if (CLIPPER_KEYS.includes(sourceKey)) return "loadFromClipper";
   if (sourceKey === "user") return "loadFromUser";
   return typeof sourceKey === "string" && sourceKey.startsWith("ext:") ? "loadFromOtherExtensions" : "loadFromOther";
 }
@@ -3651,7 +3652,7 @@ function StyleManager({ styles, onStylesChange, template, onUse }) {
 }
 
 // src/version.ts
-var VERSION = "0.7.2";
+var VERSION = "0.7.3";
 
 // src/settings/backup.ts
 var BACKUP_FORMAT = "clipper-settings";

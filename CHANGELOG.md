@@ -2,6 +2,13 @@
 
 All notable changes to Clipper. The version is set in `src/Clipper/extension.json` and shown on Clipper's settings page. Newest first.
 
+## 0.7.3
+### Changed
+- New segments have the source key `ext:cove-clipper`, which Cove shows as "Cove Clipper" (0.7.2 showed "Com Coveclipper Clipper"). The extension id is unchanged.
+- Older segments keep their key. "Load from segments" and "Tag existing clipped videos" still treat them as Clipper's own.
+### Upgrading
+- If you have a Display Profile rule for Clipper segments, add one for Source Key `ext:cove-clipper`.
+
 ## 0.7.2
 ### Fixed
 - **Installing from Cove's registry failed** ("was downloaded but failed to initialize", and the Clipper tab showed "This extension's UI could not start"). The extension id was `community.clipper` but the registry id is `com.coveclipper.clipper`, and Cove's registry install needs both to be the same. The extension id is now `com.coveclipper.clipper`.

@@ -30,7 +30,7 @@ internal sealed class CoveVideoTagger(IExtensionServiceScopeFactory scopes)
         var videos = scope.ServiceProvider.GetRequiredService<IVideoRepository>();
 
         var videoIds = new HashSet<int>();
-        foreach (var key in new[] { ClipSegments.SourceKey, ClipSegments.LegacySourceKey })
+        foreach (var key in ClipSegments.LegacySourceKeys.Prepend(ClipSegments.SourceKey))
         {
             var found = await segments.FindAsync(new SegmentFilter { HostType = SegmentHostType.Video, SourceKey = key }, ct);
             foreach (var segment in found) videoIds.Add(segment.HostId);
