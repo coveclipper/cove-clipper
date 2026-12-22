@@ -27,7 +27,7 @@ if (!window.__coveRegs) {
 }
 // Like Cove's provider: a registration whose id is not a declared action (and not "legacy:") is ignored. Declared ids are the
 // manifest ids WITH Cove's "extension:<extension id>:" prefix.
-window.__declaredActions = window.__declaredActions || new Set(["extension:community.clipper:clipper.markIn", "extension:community.clipper:clipper.markOut", "detail.fileInfo", "detail.favorite"]);
+window.__declaredActions = window.__declaredActions || new Set(["extension:com.coveclipper.clipper:clipper.markIn", "extension:com.coveclipper.clipper:clipper.markOut", "detail.fileInfo", "detail.favorite"]);
 export function useKeySequence(bindings, enabled = true) {
   useEffect(() => {
     if (!enabled) return;

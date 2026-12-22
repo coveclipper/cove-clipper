@@ -2,6 +2,20 @@
 
 All notable changes to Clipper. The version is set in `src/Clipper/extension.json` and shown on Clipper's settings page. Newest first.
 
+## 0.7.2
+### Fixed
+- **Installing from Cove's registry failed** ("was downloaded but failed to initialize", and the Clipper tab showed "This extension's UI could not start"). The extension id was `community.clipper` but the registry id is `com.coveclipper.clipper`, and Cove's registry install needs both to be the same. The extension id is now `com.coveclipper.clipper`.
+### Changed
+- New fuller description, a project link (`url`) and author `coveclipper` in `extension.json` (the registry entry already shows these).
+- Segments made by 0.7.1 and older keep the old source key `ext:community.clipper`. Clipper still treats them as its own for "Load from segments" and "Tag existing clipped videos". New segments use `ext:com.coveclipper.clipper`.
+### Upgrading from 0.7.1 or older (read this)
+- Cove treats the new id as a different extension. **Before installing, export a backup** (Settings -> Extensions -> Clipper -> export). After installing, import it. Remove the old Clipper (`community.clipper`) from Settings -> Extensions so two copies do not run side by side.
+- Keyboard shortcuts you changed for Clipper are stored under the old id, so rebind them (Settings -> Keyboard shortcuts).
+- If you added a Display Profile rule for Clipper segments (Source Key `ext:community.clipper`), add a second rule for `ext:com.coveclipper.clipper`.
+
+### The ID rule (for every future version and every agent)
+**The `id` in `src/Clipper/extension.json` must always equal the registry id `com.coveclipper.clipper`.** Never change either one. Cove's registry install extracts the ZIP to `extensions/<registry id>` and starts the extension under that name; Cove only knows it by the manifest id, so any difference breaks registry installs. A self-built ZIP installed with "Install from ZIP" still works with mismatched ids, which is how 0.1.0 to 0.7.1 went unnoticed. Three tests in `ui/src/extensionId.test.ts` fail if `extension.json`, `src/Clipper/ClipperIds.cs` or the `/api/ext/...` routes disagree. Do not edit the test to make it pass; fix the id.
+
 ## 0.7.1
 ### Fixed
 - 0.7.0 did not build (a missing `using` line in the segment writer). No other change.

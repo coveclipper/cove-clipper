@@ -10,7 +10,7 @@ export const NUDGES = ([
   ["out.back4", "out", -4 * FRAME_SEC, "5"], ["out.fwd4", "out", 4 * FRAME_SEC, "6"],
   ["in.back1s", "in", -1, "["], ["in.fwd1s", "in", 1, "]"],
   ["out.back1s", "out", -1, "-"], ["out.fwd1s", "out", 1, "="],
-] as const).map(([id, field, delta, key]) => ({ id: `extension:community.clipper:clipper.nudge.${id}`, field: field as TimeField, delta, key }));
+] as const).map(([id, field, delta, key]) => ({ id: `extension:com.coveclipper.clipper:clipper.nudge.${id}`, field: field as TimeField, delta, key }));
 
 /** The new time for the active row's In or Out, or null when there is nothing to move. */
 export function nudged(state: ClipListState, field: TimeField, delta: number): { id: string; seconds: number } | null {

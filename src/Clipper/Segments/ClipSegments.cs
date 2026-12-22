@@ -24,6 +24,9 @@ public static class ClipSegments
     /// </summary>
     public const string SourceKey = "ext:" + ClipperIds.ExtensionId;
 
+    /// <summary>Source key written by 0.7.1 and older, before the extension id was changed to match the registry id. Read-only: never write it.</summary>
+    public const string LegacySourceKey = "ext:community.clipper";
+
     /// <summary>The segment's <c>Kind</c>. A "tag" segment is the timeline occurrence of a tag (Cove requires a tag id for it).</summary>
     public const string Kind = "tag";
 

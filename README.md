@@ -1,12 +1,12 @@
 # Clipper
 
-A Cove extension (`community.clipper`) for cutting clips out of a video. Mark In and Out points while the video plays, add as many clips as you like, and export them as one background job. Needs Cove 1.7.0 or newer and ffmpeg on the machine that runs Cove. This is a community extension, not an official Cove project.
+A Cove extension (`com.coveclipper.clipper`) for cutting clips out of a video. Mark In and Out points while the video plays, add as many clips as you like, and export them as one background job. Needs Cove 1.7.0 or newer and ffmpeg on the machine that runs Cove. This is a community extension, not an official Cove project.
 
 ## Install
 
 1. Download `com.coveclipper.clipper-<version>.zip` from the Releases page of this repository, or build it yourself (see `BUILDING.md`).
 2. In Cove: Settings -> Extensions -> Discover -> ⋯ -> **Install from ZIP**, pick `clipper.zip`. Reinstall the ZIP after every update.
-3. Check that ffmpeg is found: while logged in to Cove, open `/api/ext/community.clipper/capabilities`. It lists the codecs your ffmpeg supports. If ffmpeg is not found, set its full path under Settings -> Extensions -> Clipper (the file must be named `ffmpeg` or `ffmpeg.exe`).
+3. Check that ffmpeg is found: while logged in to Cove, open `/api/ext/com.coveclipper.clipper/capabilities`. It lists the codecs your ffmpeg supports. If ffmpeg is not found, set its full path under Settings -> Extensions -> Clipper (the file must be named `ffmpeg` or `ffmpeg.exe`).
 
 ## Using it
 
@@ -41,7 +41,7 @@ A "frame" is 1/30 s whatever the video's real frame rate. Clips are numbered in 
 
 ## Cove segments
 
-Off by default. Turn on **Create a segment for every exported clip** under Settings -> Extensions -> Clipper -> Cove segments, then press Save. Each successfully exported clip then gets a tag segment (`cove-clipper_segment`) with the same In and Out and no performer. Cove's built-in Default display profile hides segments under 10 seconds; to show them, add a rule in Settings -> Display Profiles (Source Key `ext:community.clipper`, Visible, Min Duration 0, Merge Gap 0).
+Off by default. Turn on **Create a segment for every exported clip** under Settings -> Extensions -> Clipper -> Cove segments, then press Save. Each successfully exported clip then gets a tag segment (`cove-clipper_segment`) with the same In and Out and no performer. Cove's built-in Default display profile hides segments under 10 seconds; to show them, add a rule in Settings -> Display Profiles (Source Key `ext:com.coveclipper.clipper`, Visible, Min Duration 0, Merge Gap 0). Segments made by 0.7.1 and older use the Source Key `ext:community.clipper`; add the same rule for it if you want those shown too.
 
 **Titles.** Text in a clip's "Segment title" box wins. A blank box uses the "Blank title" setting: No title (default), Clip filename (without extension) or Clip name.
 
@@ -98,7 +98,7 @@ Up to 200 clips per job and 50 presets. A clip must be at least 0.1 s long. An O
 
 ## Troubleshooting
 
-- **"ffmpeg not found" or codecs greyed out:** install ffmpeg on the machine running Cove, or set its full path in the Clipper settings. Check `/api/ext/community.clipper/capabilities`.
+- **"ffmpeg not found" or codecs greyed out:** install ffmpeg on the machine running Cove, or set its full path in the Clipper settings. Check `/api/ext/com.coveclipper.clipper/capabilities`.
 - **GPU option missing:** your ffmpeg or GPU driver does not support HEVC hardware encoding; use x265 (CPU).
 - **Create clips is disabled:** the line under the button says why (a clip is incomplete, the output folder is not writable, the video file is missing or inside an archive).
 - **A clip failed:** open "Show error details" on the job card. Common causes are a full disk, no permission to write to the folder, or a path that is too long; Clipper names the cause when it recognises it.

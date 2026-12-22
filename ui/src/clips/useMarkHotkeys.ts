@@ -10,7 +10,7 @@ import { getSnapshot } from "../player/playerBridge.ts";
  * and Cove namespaces every extension keyboard action id as `extension:<extension id>:<id>` (ExtensionManager.cs). The id passed to
  * `useKeySequence` must be that full id, otherwise Cove finds no definition for it and silently ignores the registration.
  */
-const EXTENSION_ID = "community.clipper";
+const EXTENSION_ID = "com.coveclipper.clipper";
 export const MARK_IN_ACTION = `extension:${EXTENSION_ID}:clipper.markIn`;
 export const MARK_OUT_ACTION = `extension:${EXTENSION_ID}:clipper.markOut`;
 
@@ -80,7 +80,7 @@ export function useMarkHotkeys(videoId: number, enabled: boolean): MarkFeedback 
     () => [
       { id: MARK_IN_ACTION, keys: "i", surface: "local" as const, action: () => mark("in") },
       { id: MARK_OUT_ACTION, keys: "o", surface: "local" as const, action: () => mark("out") },
-      { id: "extension:community.clipper:clipper.deleteLast", keys: "/", surface: "local" as const, action: deleteLast },
+      { id: "extension:com.coveclipper.clipper:clipper.deleteLast", keys: "/", surface: "local" as const, action: deleteLast },
       ...NUDGES.map((n) => ({ id: n.id, keys: n.key, surface: "local" as const, action: () => nudge(n.field, n.delta) })),
     ],
     [mark, nudge, deleteLast],

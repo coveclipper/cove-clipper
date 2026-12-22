@@ -20,7 +20,7 @@ import { useEffect, useState, useSyncExternalStore } from "@cove/runtime/react";
 
 // src/capabilities/capabilitiesApi.ts
 import { extensionFetch } from "@cove/runtime/api";
-var API_BASE = "/api/ext/community.clipper";
+var API_BASE = "/api/ext/com.coveclipper.clipper";
 var cached = null;
 function loadCapabilities(refresh = false) {
   if (!cached || refresh) {
@@ -1275,7 +1275,7 @@ import { extensionFetch as extensionFetch2 } from "@cove/runtime/api";
 
 // src/clips/segmentSources.ts
 function sourceGroup(sourceKey) {
-  if (sourceKey === "ext:community.clipper") return "loadFromClipper";
+  if (sourceKey === "ext:com.coveclipper.clipper" || sourceKey === "ext:community.clipper") return "loadFromClipper";
   if (sourceKey === "user") return "loadFromUser";
   return typeof sourceKey === "string" && sourceKey.startsWith("ext:") ? "loadFromOtherExtensions" : "loadFromOther";
 }
@@ -1302,7 +1302,7 @@ async function loadVideoSegments(videoId, sources2) {
   return segmentsToClips(await res.json(), sources2);
 }
 async function saveSegmentsOnly(videoId, clips) {
-  const res = await extensionFetch2(`/api/ext/community.clipper/videos/${videoId}/segments`, {
+  const res = await extensionFetch2(`/api/ext/com.coveclipper.clipper/videos/${videoId}/segments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ clips })
@@ -1312,7 +1312,7 @@ async function saveSegmentsOnly(videoId, clips) {
   return `${r.created} segment(s) saved, ${r.skipped} already there.`;
 }
 async function tagExistingVideos() {
-  const res = await extensionFetch2("/api/ext/community.clipper/tag-videos", { method: "POST" });
+  const res = await extensionFetch2("/api/ext/com.coveclipper.clipper/tag-videos", { method: "POST" });
   if (!res.ok) throw new Error(res.status === 403 ? "You don't have permission to tag videos." : `Could not tag videos (HTTP ${res.status}).`);
   const r = await res.json();
   return `${r.tagged} video(s) tagged, ${r.alreadyTagged} already had the tag${r.missing ? `, ${r.missing} could not be found` : ""}.`;
@@ -1628,7 +1628,7 @@ var NUDGES = [
   ["in.fwd1s", "in", 1, "]"],
   ["out.back1s", "out", -1, "-"],
   ["out.fwd1s", "out", 1, "="]
-].map(([id, field, delta, key2]) => ({ id: `extension:community.clipper:clipper.nudge.${id}`, field, delta, key: key2 }));
+].map(([id, field, delta, key2]) => ({ id: `extension:com.coveclipper.clipper:clipper.nudge.${id}`, field, delta, key: key2 }));
 function nudged(state, field, delta) {
   const row = state.rows.find((r) => r.id === state.activeRowId);
   const value = row?.[field];
@@ -1690,7 +1690,7 @@ function getSource(videoId) {
 }
 
 // src/clips/useMarkHotkeys.ts
-var EXTENSION_ID = "community.clipper";
+var EXTENSION_ID = "com.coveclipper.clipper";
 var MARK_IN_ACTION = `extension:${EXTENSION_ID}:clipper.markIn`;
 var MARK_OUT_ACTION = `extension:${EXTENSION_ID}:clipper.markOut`;
 var FEEDBACK_MS = 2500;
@@ -1737,7 +1737,7 @@ function useMarkHotkeys(videoId, enabled) {
     () => [
       { id: MARK_IN_ACTION, keys: "i", surface: "local", action: () => mark("in") },
       { id: MARK_OUT_ACTION, keys: "o", surface: "local", action: () => mark("out") },
-      { id: "extension:community.clipper:clipper.deleteLast", keys: "/", surface: "local", action: deleteLast },
+      { id: "extension:com.coveclipper.clipper:clipper.deleteLast", keys: "/", surface: "local", action: deleteLast },
       ...NUDGES.map((n) => ({ id: n.id, keys: n.key, surface: "local", action: () => nudge(n.field, n.delta) }))
     ],
     [mark, nudge, deleteLast]
@@ -1968,7 +1968,7 @@ function buildSettingsBody(s) {
 }
 
 // src/settings/settingsApi.ts
-var API_BASE2 = "/api/ext/community.clipper";
+var API_BASE2 = "/api/ext/com.coveclipper.clipper";
 async function loadSettings() {
   const res = await extensionFetch3(`${API_BASE2}/settings`);
   if (!res.ok) {
@@ -2111,7 +2111,7 @@ function lastSegment(path) {
 }
 
 // src/folders/folderApi.ts
-var API_BASE3 = "/api/ext/community.clipper";
+var API_BASE3 = "/api/ext/com.coveclipper.clipper";
 var FolderApiError = class extends Error {
   kind;
   constructor(kind, message) {
@@ -2676,7 +2676,7 @@ import { useEffect as useEffect7, useState as useState8, useSyncExternalStore as
 
 // src/player/sourceApi.ts
 import { extensionFetch as extensionFetch5 } from "@cove/runtime/api";
-var API_BASE4 = "/api/ext/community.clipper";
+var API_BASE4 = "/api/ext/com.coveclipper.clipper";
 var inflight = /* @__PURE__ */ new Map();
 function loadSource(videoId) {
   let p = inflight.get(videoId);
@@ -2938,7 +2938,7 @@ function activeCount(jobs) {
 
 // src/jobs/jobsApi.ts
 import { extensionFetch as extensionFetch6 } from "@cove/runtime/api";
-var API_BASE5 = "/api/ext/community.clipper";
+var API_BASE5 = "/api/ext/com.coveclipper.clipper";
 async function readJson(res) {
   try {
     return await res.json();
@@ -3651,7 +3651,7 @@ function StyleManager({ styles, onStylesChange, template, onUse }) {
 }
 
 // src/version.ts
-var VERSION = "0.7.1";
+var VERSION = "0.7.2";
 
 // src/settings/backup.ts
 var BACKUP_FORMAT = "clipper-settings";

@@ -337,7 +337,7 @@ await p.locator("#clipper-tab-new").click(); await blur();
 await p.evaluate(() => player()); await p.waitForTimeout(200);
 await p.keyboard.press("i"); await p.waitForTimeout(100);
 console.log("[15i no player]", await markStatus(), "| cove:", await coveKeys());
-await p.evaluate(() => { window.__keyBindings = { "extension:community.clipper:clipper.markIn": ["u"], "extension:community.clipper:clipper.markOut": ["y"] }; player({ hostId: 8, surface: "detail", currentTime: 200, duration: 300, playing: true }); }); await p.waitForTimeout(150);
+await p.evaluate(() => { window.__keyBindings = { "extension:com.coveclipper.clipper:clipper.markIn": ["u"], "extension:com.coveclipper.clipper:clipper.markOut": ["y"] }; player({ hostId: 8, surface: "detail", currentTime: 200, duration: 300, playing: true }); }); await p.waitForTimeout(150);
 await p.keyboard.press("u"); await p.waitForTimeout(100);
 console.log("[15j rebound u marks In]", JSON.stringify(await rowsNow()), "| status:", await markStatus());
 await p.keyboard.press("i");

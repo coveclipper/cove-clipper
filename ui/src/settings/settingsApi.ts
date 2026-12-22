@@ -1,7 +1,7 @@
 import { extensionFetch } from "@cove/runtime/api";
 import { buildSettingsBody, parseSettings, type LoadedSettings } from "./parseSettings.ts";
 
-const API_BASE = "/api/ext/community.clipper";
+const API_BASE = "/api/ext/com.coveclipper.clipper";
 
 export type { LoadedSettings };
 

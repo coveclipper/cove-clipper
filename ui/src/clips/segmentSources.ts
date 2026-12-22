@@ -5,7 +5,8 @@ export type LoadSources = Pick<GlobalSettings, "loadFromClipper" | "loadFromUser
 
 /** Which "load from" switch a segment's provider falls under. */
 export function sourceGroup(sourceKey: unknown): keyof LoadSources {
-  if (sourceKey === "ext:community.clipper") return "loadFromClipper";
+  // 0.7.1 and older wrote segments under the old extension id; they are still Clipper's own.
+  if (sourceKey === "ext:com.coveclipper.clipper" || sourceKey === "ext:community.clipper") return "loadFromClipper";
   if (sourceKey === "user") return "loadFromUser";
   return typeof sourceKey === "string" && sourceKey.startsWith("ext:") ? "loadFromOtherExtensions" : "loadFromOther";
 }

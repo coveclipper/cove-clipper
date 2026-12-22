@@ -1,7 +1,7 @@
 import { extensionFetch } from "@cove/runtime/api";
 import { setSource, type VideoSource } from "./playerBridge";
 
-export const API_BASE = "/api/ext/community.clipper";
+export const API_BASE = "/api/ext/com.coveclipper.clipper";
 
 const inflight = new Map<number, Promise<VideoSource>>();
 
